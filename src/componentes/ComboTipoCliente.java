@@ -1,4 +1,4 @@
-package com.tecnm.envios.componentes;
+package componentes;
 
 import javax.swing.JComboBox;
 import java.util.ArrayList;
