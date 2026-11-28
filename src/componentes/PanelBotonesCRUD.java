@@ -1,4 +1,4 @@
-package com.tecnm.envios.componentes;
+package componentes;
 
 import java.awt.FlowLayout;
 
