@@ -1,13 +1,17 @@
 package com.tecnm.envios.componentes;
 
 import javax.swing.JComboBox;
+import java.util.ArrayList;
+import DAO.TipoDAO;
+import entidades.Tipo;
 
-public class ComboTipoCliente extends JComboBox<Object> {
+
+public class ComboTipoCliente extends JComboBox<Tipo> {
 
 	//identificador serializable
 	private static final long serialVersionUID = 1L;
 	
-	//constructo del combo
+	//constructor del combo
 	public ComboTipoCliente() {
 		//configura el componente
 		initComponents();
@@ -15,7 +19,7 @@ public class ComboTipoCliente extends JComboBox<Object> {
 		cargarTipos();
 	}
 	
-	//configuración inical del componente
+	//configuración inicial del componente
 	private void initComponents() {
 		//texto que aparecerá al pasar el cursor
 		setToolTipText("Selecciona un tipo de cliente");
@@ -26,19 +30,19 @@ public class ComboTipoCliente extends JComboBox<Object> {
 		//limpia los elementos previos antes de llenar
 		removeAllItems();
 		
-		/*try {
-			ArrayList<Tipo> lista = TipoDAO.consultarTodos();
+		try {
+			ArrayList<Tipo> lista = TipoDAO.ConsultarTodos();
 			for(Tipo t : lista) {
 				addItem(t);
 			}
 		}catch(Exception e) {
 			System.out.println("Error al cargar tipos:" + e.getMessage());
-		}*/
+		}
 	}
 
 	//regresa el elemento seleccionado actualmente
-	public Object getTipoSeleccionado() {
+	public Tipo getTipoSeleccionado() {
 		
-		return getSelectedItem();
+		return (Tipo) getSelectedItem();
 	}
 }
