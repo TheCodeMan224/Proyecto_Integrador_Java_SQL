@@ -1,4 +1,4 @@
-package Utilerias;
+package utilerias;
 
 public class Validaciones {
 
