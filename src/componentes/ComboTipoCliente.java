@@ -2,7 +2,7 @@ package componentes;
 
 import javax.swing.JComboBox;
 import java.util.ArrayList;
-import DAO.TipoDAO;
+import dao.TipoDAO;
 import entidades.Tipo;
 
 
