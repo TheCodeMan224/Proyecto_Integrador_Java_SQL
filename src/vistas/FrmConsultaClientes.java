@@ -16,33 +16,34 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
+import componentes.ComboTipoCliente;
+import componentes.JTextFieldValidado;
 import dao.ClienteDAO;
-import dao.TipoDAO;
-import utilerias.Mensajes;
 import entidades.Cliente;
 import entidades.Tipo;
+import utilerias.Mensajes;
 
-public class FrmConsultaClientes extends JFrame implements ActionListener{
+public class FrmConsultaClientes extends JFrame implements ActionListener {
 	private static final long serialVersionUID = 1L;
-	private final JTextField nombre = Estilo.campo();
-	private final JTextField apellidos = Estilo.campo();
-	private final JComboBox<String> sexo = new JComboBox<>(new String[] { "", "Femenino", "Masculino" });
-	private final JComboBox<Object> tipo = new JComboBox<>();
+
+	private final JTextFieldValidado nombre = new JTextFieldValidado(50);
+	private final JTextFieldValidado apellidos = new JTextFieldValidado(50);
+	private final JComboBox<String> sexo = new JComboBox<>(new String[] { "Todos", "Femenino", "Masculino" });
+	private final ComboTipoCliente tipo = new ComboTipoCliente();
 
 	private final DefaultTableModel modelo = new DefaultTableModel(
 			new Object[] { "ID", "Nombre", "Apellidos", "Sexo", "Límite de crédito", "Tipo de cliente" }, 0) {
+		private static final long serialVersionUID = 1L;
+
 		@Override
 		public boolean isCellEditable(int fila, int columna) {
 			return false;
 		}
 	};
 
-	//Variables
 	private JButton volver, limpiar, buscar;
-	
 	private final JTable tabla = new JTable(modelo);
 
 	public FrmConsultaClientes() {
@@ -52,17 +53,17 @@ public class FrmConsultaClientes extends JFrame implements ActionListener{
 		setMinimumSize(new Dimension(900, 600));
 		setLocationRelativeTo(null);
 
+		initComponents();
+		prepararComboTipos();
+		buscar();
+	}
+
+	private void initComponents() {
 		JPanel root = Estilo.pagina();
 		setContentPane(root);
 
 		volver = Estilo.boton("←  Clientes", false);
-		volver.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				new FrmClientes().setVisible(true);
-				dispose();
-			}
-		});
+		volver.addActionListener(this);
 		root.add(Estilo.encabezado("Consulta de clientes", null, volver), BorderLayout.NORTH);
 
 		JPanel body = new JPanel(new BorderLayout(0, 16));
@@ -70,14 +71,14 @@ public class FrmConsultaClientes extends JFrame implements ActionListener{
 		body.add(crearFiltros(), BorderLayout.NORTH);
 		body.add(crearResultados(), BorderLayout.CENTER);
 		root.add(body, BorderLayout.CENTER);
-
-		cargarTipos();
-		buscar();
 	}
 
 	private JPanel crearFiltros() {
 		JPanel filtro = Estilo.tarjeta();
 		filtro.setLayout(new BorderLayout(12, 12));
+
+		Estilo.aplicarCampo(nombre);
+		Estilo.aplicarCampo(apellidos);
 
 		JPanel campos = new JPanel(new GridLayout(1, 4, 12, 0));
 		campos.setOpaque(false);
@@ -89,25 +90,10 @@ public class FrmConsultaClientes extends JFrame implements ActionListener{
 
 		limpiar = Estilo.boton("Limpiar filtros", false);
 		limpiar.setPreferredSize(new Dimension(148, 38));
+		limpiar.addActionListener(this);
+
 		buscar = Estilo.boton("Buscar", true);
-		limpiar.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				nombre.setText("");
-				apellidos.setText("");
-				sexo.setSelectedIndex(0);
-				if (tipo.getItemCount() > 0) {
-					tipo.setSelectedIndex(0);
-				}
-				buscar();
-			}
-		});
-		buscar.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				buscar();
-			}
-		});
+		buscar.addActionListener(this);
 
 		JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 		acciones.setOpaque(false);
@@ -143,17 +129,22 @@ public class FrmConsultaClientes extends JFrame implements ActionListener{
 		return panel;
 	}
 
-	private void cargarTipos() {
-		try {
-			tipo.removeAllItems();
-			tipo.addItem("");
-			for (Tipo tipoCliente : TipoDAO.ConsultarTodos()) {
-				tipo.addItem(tipoCliente);
-			}
+	private void prepararComboTipos() {
+		Tipo todos = new Tipo();
+		todos.setTipid(0);
+		todos.setTipnombre("Todos");
+		tipo.insertItemAt(todos, 0);
+		tipo.setSelectedIndex(0);
+	}
+
+	private void limpiarFiltros() {
+		nombre.setText("");
+		apellidos.setText("");
+		sexo.setSelectedIndex(0);
+		if (tipo.getItemCount() > 0) {
 			tipo.setSelectedIndex(0);
-		} catch (Exception ex) {
-			Mensajes.mostrarError(this, "No se pudieron cargar los tipos: " + ex.getMessage());
 		}
+		buscar();
 	}
 
 	private void buscar() {
@@ -164,8 +155,8 @@ public class FrmConsultaClientes extends JFrame implements ActionListener{
 			sexoCodigo = "M";
 		}
 
-		Object tipoSeleccionado = tipo.getSelectedItem();
-		int tipoId = tipoSeleccionado instanceof Tipo ? ((Tipo) tipoSeleccionado).getTipid() : 0;
+		Tipo tipoSeleccionado = tipo.getTipoSeleccionado();
+		int tipoId = tipoSeleccionado != null ? tipoSeleccionado.getTipid() : 0;
 
 		try {
 			modelo.setRowCount(0);
@@ -184,7 +175,14 @@ public class FrmConsultaClientes extends JFrame implements ActionListener{
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
-		
-		
+		Object src = e.getSource();
+		if (src == volver) {
+			new FrmClientes().setVisible(true);
+			dispose();
+		} else if (src == limpiar) {
+			limpiarFiltros();
+		} else if (src == buscar) {
+			buscar();
+		}
 	}
 }
