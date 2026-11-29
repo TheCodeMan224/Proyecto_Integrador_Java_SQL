@@ -3,11 +3,13 @@ package vistas;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Locale;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -16,160 +18,154 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
+import componentes.ComboTipoCliente;
+import componentes.JTextFieldValidado;
 import dao.ClienteDAO;
-import dao.TipoDAO;
-import utilerias.Mensajes;
 import entidades.Cliente;
 import entidades.Tipo;
+import utilerias.Mensajes;
 
-public class FrmConsultaClientes extends JFrame implements ActionListener{
+public class FrmConsultaClientes extends JFrame implements ActionListener {
 	private static final long serialVersionUID = 1L;
-	private final JTextField nombre = Estilo.campo();
-	private final JTextField apellidos = Estilo.campo();
-	private final JComboBox<String> sexo = new JComboBox<>(new String[] { "", "Femenino", "Masculino" });
-	private final JComboBox<Object> tipo = new JComboBox<>();
 
-	private final DefaultTableModel modelo = new DefaultTableModel(
-			new Object[] { "ID", "Nombre", "Apellidos", "Sexo", "Límite de crédito", "Tipo de cliente" }, 0) {
-		@Override
-		public boolean isCellEditable(int fila, int columna) {
-			return false;
-		}
-	};
+	private JTextFieldValidado txtNombre, txtApellidos;
+	private JComboBox<String> cmbSexo;
+	private ComboTipoCliente cmbTipo;
+	private JButton btnVolver, btnLimpiar, btnBuscar;
+	private JLabel lblTitulo;
+	private JPanel jpPrincipal, jpSuperior, jpCentro, jpFiltros, jpCampos, jpAcciones, jpResultados;
 
-	//Variables
-	private JButton volver, limpiar, buscar;
-	
-	private final JTable tabla = new JTable(modelo);
+	private DefaultTableModel modelo;
+	private JTable tblResultados;
 
 	public FrmConsultaClientes() {
 		super("Envíos · Consulta de clientes");
-		setDefaultCloseOperation(EXIT_ON_CLOSE);
-		setSize(1080, 700);
-		setMinimumSize(new Dimension(900, 600));
+		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		setSize(940, 600);
+		setMinimumSize(new Dimension(820, 520));
 		setLocationRelativeTo(null);
 
-		JPanel root = Estilo.pagina();
-		setContentPane(root);
-
-		volver = Estilo.boton("←  Clientes", false);
-		volver.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				new FrmClientes().setVisible(true);
-				dispose();
-			}
-		});
-		root.add(Estilo.encabezado("Consulta de clientes", null, volver), BorderLayout.NORTH);
-
-		JPanel body = new JPanel(new BorderLayout(0, 16));
-		body.setOpaque(false);
-		body.add(crearFiltros(), BorderLayout.NORTH);
-		body.add(crearResultados(), BorderLayout.CENTER);
-		root.add(body, BorderLayout.CENTER);
-
-		cargarTipos();
+		initComponents();
+		prepararComboTipos();
 		buscar();
 	}
 
-	private JPanel crearFiltros() {
-		JPanel filtro = Estilo.tarjeta();
-		filtro.setLayout(new BorderLayout(12, 12));
+	private void initComponents() {
+		jpPrincipal = new JPanel(new BorderLayout(10, 12));
+		jpPrincipal.setBorder(new EmptyBorder(14, 18, 14, 18));
+		setContentPane(jpPrincipal);
 
-		JPanel campos = new JPanel(new GridLayout(1, 4, 12, 0));
-		campos.setOpaque(false);
-		campos.add(campo("Nombre", nombre));
-		campos.add(campo("Apellidos", apellidos));
-		campos.add(campo("Tipo de cliente", tipo));
-		campos.add(campo("Sexo", sexo));
-		filtro.add(campos, BorderLayout.CENTER);
+		jpSuperior = new JPanel(new BorderLayout());
+		lblTitulo = new JLabel("Consulta de Clientes");
+		lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 20));
+		jpSuperior.add(lblTitulo, BorderLayout.WEST);
 
-		limpiar = Estilo.boton("Limpiar filtros", false);
-		limpiar.setPreferredSize(new Dimension(148, 38));
-		buscar = Estilo.boton("Buscar", true);
-		limpiar.addActionListener(new ActionListener() {
+		btnVolver = new JButton("Volver a Clientes");
+		btnVolver.setFocusPainted(false);
+		btnVolver.addActionListener(this);
+		jpSuperior.add(btnVolver, BorderLayout.EAST);
+		jpPrincipal.add(jpSuperior, BorderLayout.NORTH);
+
+		jpCentro = new JPanel(new BorderLayout(0, 12));
+
+		jpFiltros = new JPanel(new BorderLayout(0, 8));
+		jpFiltros.setBorder(BorderFactory.createTitledBorder("Filtros de búsqueda"));
+
+		txtNombre = new JTextFieldValidado(50);
+		txtApellidos = new JTextFieldValidado(50);
+		cmbTipo = new ComboTipoCliente();
+		cmbSexo = new JComboBox<>(new String[] { "Todos", "Femenino", "Masculino" });
+
+		jpCampos = new JPanel(new GridLayout(1, 4, 12, 0));
+		jpCampos.setBorder(new EmptyBorder(6, 10, 2, 10));
+		jpCampos.add(crearCampo("Nombre:", txtNombre));
+		jpCampos.add(crearCampo("Apellidos:", txtApellidos));
+		jpCampos.add(crearCampo("Tipo de cliente:", cmbTipo));
+		jpCampos.add(crearCampo("Sexo:", cmbSexo));
+		jpFiltros.add(jpCampos, BorderLayout.CENTER);
+
+		jpAcciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+		btnLimpiar = new JButton("Limpiar filtros");
+		btnLimpiar.setFocusPainted(false);
+		btnLimpiar.addActionListener(this);
+
+		btnBuscar = new JButton("Buscar");
+		btnBuscar.setFocusPainted(false);
+		btnBuscar.addActionListener(this);
+
+		jpAcciones.add(btnLimpiar);
+		jpAcciones.add(btnBuscar);
+		jpFiltros.add(jpAcciones, BorderLayout.SOUTH);
+
+		jpCentro.add(jpFiltros, BorderLayout.NORTH);
+
+		jpResultados = new JPanel(new BorderLayout());
+		jpResultados.setBorder(BorderFactory.createTitledBorder("Resultados"));
+
+		modelo = new DefaultTableModel(
+				new Object[] { "ID", "Nombre", "Apellidos", "Sexo", "Límite de crédito", "Tipo de cliente" }, 0) {
+			private static final long serialVersionUID = 1L;
+
 			@Override
-			public void actionPerformed(ActionEvent e) {
-				nombre.setText("");
-				apellidos.setText("");
-				sexo.setSelectedIndex(0);
-				if (tipo.getItemCount() > 0) {
-					tipo.setSelectedIndex(0);
-				}
-				buscar();
+			public boolean isCellEditable(int fila, int columna) {
+				return false;
 			}
-		});
-		buscar.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				buscar();
-			}
-		});
+		};
 
-		JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-		acciones.setOpaque(false);
-		acciones.add(limpiar);
-		acciones.add(buscar);
-		filtro.add(acciones, BorderLayout.SOUTH);
-		return filtro;
+		tblResultados = new JTable(modelo);
+		tblResultados.setRowHeight(24);
+		tblResultados.setFillsViewportHeight(true);
+		tblResultados.getTableHeader().setReorderingAllowed(false);
+
+		jpResultados.add(new JScrollPane(tblResultados), BorderLayout.CENTER);
+		jpCentro.add(jpResultados, BorderLayout.CENTER);
+
+		jpPrincipal.add(jpCentro, BorderLayout.CENTER);
 	}
 
-	private JPanel crearResultados() {
-		JPanel resultados = Estilo.tarjeta();
-		resultados.setLayout(new BorderLayout(0, 12));
-
-		JPanel encabezado = new JPanel(new BorderLayout());
-		encabezado.setOpaque(false);
-		JLabel titulo = new JLabel("Resultados");
-		titulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 18));
-		encabezado.add(titulo, BorderLayout.WEST);
-		resultados.add(encabezado, BorderLayout.NORTH);
-
-		Estilo.tabla(tabla);
-		tabla.setAutoCreateRowSorter(false);
-		resultados.add(new JScrollPane(tabla), BorderLayout.CENTER);
-		return resultados;
+	private JPanel crearCampo(String etiqueta, JComponent componente) {
+		JPanel jpCampo = new JPanel(new BorderLayout(0, 4));
+		jpCampo.add(new JLabel(etiqueta), BorderLayout.NORTH);
+		componente.setPreferredSize(new Dimension(160, 28));
+		jpCampo.add(componente, BorderLayout.CENTER);
+		return jpCampo;
 	}
 
-	private JPanel campo(String titulo, JComponent componente) {
-		JPanel panel = new JPanel(new BorderLayout(0, 6));
-		panel.setOpaque(false);
-		panel.add(Estilo.etiqueta(titulo), BorderLayout.NORTH);
-		componente.setPreferredSize(new Dimension(170, 38));
-		panel.add(componente, BorderLayout.CENTER);
-		return panel;
+	private void prepararComboTipos() {
+		Tipo todos = new Tipo();
+		todos.setTipid(0);
+		todos.setTipnombre("Todos");
+		cmbTipo.insertItemAt(todos, 0);
+		cmbTipo.setSelectedIndex(0);
 	}
 
-	private void cargarTipos() {
-		try {
-			tipo.removeAllItems();
-			tipo.addItem("");
-			for (Tipo tipoCliente : TipoDAO.ConsultarTodos()) {
-				tipo.addItem(tipoCliente);
-			}
-			tipo.setSelectedIndex(0);
-		} catch (Exception ex) {
-			Mensajes.mostrarError(this, "No se pudieron cargar los tipos: " + ex.getMessage());
+	private void limpiarFiltros() {
+		txtNombre.setText("");
+		txtApellidos.setText("");
+		cmbSexo.setSelectedIndex(0);
+		if (cmbTipo.getItemCount() > 0) {
+			cmbTipo.setSelectedIndex(0);
 		}
+		buscar();
 	}
 
 	private void buscar() {
 		String sexoCodigo = "TODOS";
-		if (sexo.getSelectedIndex() == 1) {
+		if (cmbSexo.getSelectedIndex() == 1) {
 			sexoCodigo = "F";
-		} else if (sexo.getSelectedIndex() == 2) {
+		} else if (cmbSexo.getSelectedIndex() == 2) {
 			sexoCodigo = "M";
 		}
 
-		Object tipoSeleccionado = tipo.getSelectedItem();
-		int tipoId = tipoSeleccionado instanceof Tipo ? ((Tipo) tipoSeleccionado).getTipid() : 0;
+		Tipo tipoSeleccionado = cmbTipo.getTipoSeleccionado();
+		int tipoId = tipoSeleccionado != null ? tipoSeleccionado.getTipid() : 0;
 
 		try {
 			modelo.setRowCount(0);
-			for (Cliente cliente : ClienteDAO.ConsultarGeneral(nombre.getText().trim(), apellidos.getText().trim(),
+			for (Cliente cliente : ClienteDAO.ConsultarGeneral(txtNombre.getText().trim(), txtApellidos.getText().trim(),
 					sexoCodigo, tipoId)) {
 				String sexoTexto = Character.toUpperCase(cliente.getCliSexo()) == 'F' ? "Femenino" : "Masculino";
 
@@ -184,7 +180,14 @@ public class FrmConsultaClientes extends JFrame implements ActionListener{
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
-		
-		
+		Object src = e.getSource();
+		if (src == btnVolver) {
+			new FrmClientes().setVisible(true);
+			dispose();
+		} else if (src == btnLimpiar) {
+			limpiarFiltros();
+		} else if (src == btnBuscar) {
+			buscar();
+		}
 	}
 }

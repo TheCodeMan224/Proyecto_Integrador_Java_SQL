@@ -33,15 +33,19 @@ public class ConexionBD {
 	}
 
 	public static void validarPermisos(Connection con) throws SQLException {
-		String sql = "BEGIN TRAN " + "SELECT * FROM Clientes WHERE 1 = 0 " + "SELECT * FROM Tipos WHERE 1 = 0 "
-				+ "UPDATE Clientes SET clinombre = clinombre WHERE 1 = 0 " + "DELETE FROM Clientes WHERE 1 = 0 "
-				+ "DECLARE @id INT " + "SELECT @id = -1 "
-				+ "EXEC Sp_MttoClientes @id OUTPUT, 'PRUEBA', 'PRUEBA', 'M', 0, 1 " + "ROLLBACK TRAN";
+		String sql = "BEGIN TRAN "
+				+ "SELECT * FROM Clientes WHERE 1 = 0 "
+				+ "SELECT * FROM Tipos WHERE 1 = 0 "
+				+ "UPDATE Clientes SET clinombre = clinombre WHERE 1 = 0 "
+				+ "DELETE FROM Clientes WHERE 1 = 0 "
+				+ "DECLARE @id INT, @nom VARCHAR(50), @ape VARCHAR(50), @sex CHAR(1), @lim NUMERIC(12,2), @tip INT "
+				+ "SELECT TOP 1 @id = cliid, @nom = clinombre, @ape = cliApellidos, @sex = cliSexo, @lim = cliLimiteCredito, @tip = tipid FROM Clientes "
+				+ "EXEC Sp_MantCli @id OUTPUT, @nom, @ape, @sex, @lim, @tip "
+				+ "ROLLBACK TRAN";
 
 		Statement st = con.createStatement();
 		st.execute(sql);
 		st.close();
-
 	}
 
 	public static void cerrar(Connection con) throws SQLException {
