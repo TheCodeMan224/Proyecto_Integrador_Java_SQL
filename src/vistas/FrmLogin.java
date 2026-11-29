@@ -2,16 +2,22 @@ package vistas;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.GridLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.sql.Connection;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
 import conexion.ConexionBD;
@@ -19,83 +25,101 @@ import utilerias.Mensajes;
 
 public class FrmLogin extends JFrame implements ActionListener {
 	private static final long serialVersionUID = 1L;
-	private final JTextField servidor = Estilo.campo();
-	private final JTextField base = Estilo.campo();
-	private final JTextField usuario = Estilo.campo();
-	private final JPasswordField contrasena = Estilo.clave();
 
-	// Variables
-	private JButton conectar;
-	private JPanel zona, tarjeta, encabezado, campos, principal, botones;
+	private JTextField txtServidor, txtBase, txtUsuario;
+	private JPasswordField txtContrasena;
+	private JButton btnConectar;
+	private JPanel jpPrincipal, jpCampos, jpBotones;
+	private JLabel lblTitulo;
 
 	public FrmLogin() {
-		super("Envíos | Clientes");
-		setDefaultCloseOperation(EXIT_ON_CLOSE);
-		setSize(880, 680);
-		setMinimumSize(new Dimension(760, 600));
+		super("Envíos | Inicio de sesión");
+		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		setSize(460, 360);
+		setMinimumSize(new Dimension(420, 330));
 		setLocationRelativeTo(null);
 
-		principal = new JPanel(new BorderLayout());
-		setContentPane(principal);
-		principal.add(crearPanelAcceso(), BorderLayout.CENTER);
+		initComponents();
 	}
 
-	private JPanel crearPanelAcceso() {
-		zona = new JPanel(new java.awt.GridBagLayout());
-		zona.setBackground(Estilo.FONDO);
-		zona.setBorder(new EmptyBorder(28, 36, 28, 36));
+	private void initComponents() {
+		jpPrincipal = new JPanel(new BorderLayout(10, 12));
+		jpPrincipal.setBorder(new EmptyBorder(16, 20, 16, 20));
+		setContentPane(jpPrincipal);
 
-		tarjeta = Estilo.tarjeta();
-		tarjeta.setLayout(new BorderLayout(0, 26));
-		tarjeta.setBorder(new EmptyBorder(42, 46, 38, 46));
+		lblTitulo = new JLabel("Iniciar sesión", SwingConstants.CENTER);
+		lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 20));
+		jpPrincipal.add(lblTitulo, BorderLayout.NORTH);
 
-		encabezado = new JPanel(new GridLayout(1, 1));
-		encabezado.setOpaque(false);
-		encabezado.add(Estilo.titulo("Iniciar sesión"));
-		tarjeta.add(encabezado, BorderLayout.NORTH);
+		jpCampos = new JPanel(new GridBagLayout());
+		jpCampos.setBorder(BorderFactory.createTitledBorder("Datos de conexión"));
+		GridBagConstraints gbc = new GridBagConstraints();
+		gbc.insets = new Insets(6, 8, 6, 8);
+		gbc.fill = GridBagConstraints.HORIZONTAL;
 
-		campos = new JPanel(new GridLayout(4, 1, 0, 14));
-		campos.setOpaque(false);
-		campos.add(campo("Servidor", servidor, "Nombre o dirección del servidor"));
-		campos.add(campo("Base de datos", base, "Nombre de la base de datos"));
-		campos.add(campo("Usuario", usuario, "Usuario de SQL Server"));
-		campos.add(campo("Contraseña", contrasena, "Contraseña de SQL Server"));
-		tarjeta.add(campos, BorderLayout.CENTER);
+		txtServidor = new JTextField(18);
+		txtServidor.setToolTipText("Nombre o dirección del servidor");
+		txtBase = new JTextField(18);
+		txtBase.setToolTipText("Nombre de la base de datos");
+		txtUsuario = new JTextField(18);
+		txtUsuario.setToolTipText("Usuario de SQL Server");
+		txtContrasena = new JPasswordField(18);
+		txtContrasena.setToolTipText("Contraseña de SQL Server");
 
-		botones = new JPanel(new GridLayout(1, 1));
-		botones.setOpaque(false);
+		gbc.gridx = 0;
+		gbc.gridy = 0;
+		gbc.weightx = 0.0;
+		jpCampos.add(new JLabel("Servidor:"), gbc);
+		gbc.gridx = 1;
+		gbc.weightx = 1.0;
+		jpCampos.add(txtServidor, gbc);
 
-		conectar = Estilo.boton("Conectar", true);
-		conectar.setPreferredSize(new Dimension(180, 44));
-		conectar.addActionListener(this);
-		botones.add(conectar);
-		tarjeta.add(botones, BorderLayout.SOUTH);
+		gbc.gridx = 0;
+		gbc.gridy = 1;
+		gbc.weightx = 0.0;
+		jpCampos.add(new JLabel("Base de datos:"), gbc);
+		gbc.gridx = 1;
+		gbc.weightx = 1.0;
+		jpCampos.add(txtBase, gbc);
 
-		zona.add(tarjeta);
-		return zona;
-	}
+		gbc.gridx = 0;
+		gbc.gridy = 2;
+		gbc.weightx = 0.0;
+		jpCampos.add(new JLabel("Usuario:"), gbc);
+		gbc.gridx = 1;
+		gbc.weightx = 1.0;
+		jpCampos.add(txtUsuario, gbc);
 
-	private JPanel campo(String titulo, JTextField campo, String ayuda) {
-		JPanel panel = new JPanel(new BorderLayout(0, 6));
-		panel.setOpaque(false);
-		panel.add(Estilo.etiqueta(titulo), BorderLayout.NORTH);
-		campo.setToolTipText(ayuda);
-		campo.setPreferredSize(new Dimension(320, 44));
-		panel.add(campo, BorderLayout.CENTER);
-		return panel;
+		gbc.gridx = 0;
+		gbc.gridy = 3;
+		gbc.weightx = 0.0;
+		jpCampos.add(new JLabel("Contraseña:"), gbc);
+		gbc.gridx = 1;
+		gbc.weightx = 1.0;
+		jpCampos.add(txtContrasena, gbc);
+
+		jpPrincipal.add(jpCampos, BorderLayout.CENTER);
+
+		jpBotones = new JPanel();
+		btnConectar = new JButton("Conectar");
+		btnConectar.setFocusPainted(false);
+		btnConectar.setPreferredSize(new Dimension(140, 32));
+		btnConectar.addActionListener(this);
+		jpBotones.add(btnConectar);
+		jpPrincipal.add(jpBotones, BorderLayout.SOUTH);
 	}
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
-		if (e.getSource() == conectar) {
-			if (servidor.getText().isBlank() || base.getText().isBlank() || usuario.getText().isBlank()
-					|| contrasena.getPassword().length == 0) {
+		if (e.getSource() == btnConectar) {
+			if (txtServidor.getText().trim().isEmpty() || txtBase.getText().trim().isEmpty()
+					|| txtUsuario.getText().trim().isEmpty() || txtContrasena.getPassword().length == 0) {
 				Mensajes.mostrarAdvertencia(this, "Completa servidor, base de datos, usuario y contraseña.");
 				return;
 			}
 
-			try (Connection conexion = ConexionBD.Conectar(servidor.getText().trim(), base.getText().trim(),
-					usuario.getText().trim(), new String(contrasena.getPassword()))) {
+			try (Connection conexion = ConexionBD.Conectar(txtServidor.getText().trim(), txtBase.getText().trim(),
+					txtUsuario.getText().trim(), new String(txtContrasena.getPassword()))) {
 				Mensajes.mostrarInfo(this, "Conexión validada.");
 				new FrmClientes().setVisible(true);
 				dispose();
@@ -104,5 +128,4 @@ public class FrmLogin extends JFrame implements ActionListener {
 			}
 		}
 	}
-
 }

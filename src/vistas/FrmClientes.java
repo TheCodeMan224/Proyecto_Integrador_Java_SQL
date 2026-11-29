@@ -1,8 +1,8 @@
 package vistas;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -22,6 +23,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.border.EmptyBorder;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
@@ -39,37 +41,27 @@ import utilerias.Validaciones;
 public class FrmClientes extends JFrame implements ActionListener, KeyListener, ListSelectionListener {
 	private static final long serialVersionUID = 1L;
 
-	private final JTextFieldNumerico txtId = new JTextFieldNumerico(10);
-	private final JTextFieldValidado nombre = new JTextFieldValidado(50);
-	private final JTextFieldValidado apellidos = new JTextFieldValidado(50);
-	private final JTextField limite = Estilo.campo();
+	private JTextFieldNumerico txtId;
+	private JTextFieldValidado txtNombre, txtApellidos;
+	private JTextField txtLimite;
+	private JComboBox<String> cmbSexo;
+	private ComboTipoCliente cmbTipo;
+	private PanelBotonesCRUD pnlBotones;
 
-	private final JComboBox<String> sexo = new JComboBox<>(new String[] { "Selecciona…", "Femenino", "Masculino" });
-	private final ComboTipoCliente tipo = new ComboTipoCliente();
-	private final PanelBotonesCRUD botones = new PanelBotonesCRUD();
+	private JButton btnVolver, btnConsulta;
+	private JLabel lblTitulo;
+	private JPanel jpPrincipal, jpSuperior, jpNavegacion, jpCentro, jpFormulario, jpCampos, jpListado;
 
-	private final DefaultTableModel modelo = new DefaultTableModel(
-			new Object[] { "ID", "Nombre", "Apellidos", "Sexo", "Límite de crédito", "Tipo de cliente" }, 0) {
-		private static final long serialVersionUID = 1L;
-
-		@Override
-		public boolean isCellEditable(int fila, int columna) {
-			return false;
-		}
-	};
-
-	private JButton volver, consulta;
-	private JLabel titulo, etiqueta;
-
-	private final JTable tabla = new JTable(modelo);
+	private DefaultTableModel modelo;
+	private JTable tblClientes;
 	private final Map<Integer, Cliente> clientesPorId = new HashMap<>();
 	private int idSeleccionado = -1;
 
 	public FrmClientes() {
 		super("Envíos · Clientes");
-		setDefaultCloseOperation(EXIT_ON_CLOSE);
-		setSize(1120, 760);
-		setMinimumSize(new Dimension(930, 650));
+		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		setSize(960, 640);
+		setMinimumSize(new Dimension(840, 560));
 		setLocationRelativeTo(null);
 
 		initComponents();
@@ -78,122 +70,115 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 	}
 
 	private void initComponents() {
-		JPanel root = Estilo.pagina();
-		setContentPane(root);
+		jpPrincipal = new JPanel(new BorderLayout(10, 12));
+		jpPrincipal.setBorder(new EmptyBorder(14, 18, 14, 18));
+		setContentPane(jpPrincipal);
 
-		volver = Estilo.boton("←  Acceso", false);
-		volver.addActionListener(this);
+		// Barra superior
+		jpSuperior = new JPanel(new BorderLayout());
+		lblTitulo = new JLabel("Administración de Clientes");
+		lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 20));
+		jpSuperior.add(lblTitulo, BorderLayout.WEST);
 
-		consulta = Estilo.boton("Ver resultados  →", false);
-		consulta.setPreferredSize(new Dimension(132, 32));
-		consulta.setFont(new Font("Segoe UI", Font.BOLD, 11));
-		consulta.setForeground(Color.BLACK);
-		consulta.addActionListener(this);
+		jpNavegacion = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+		btnConsulta = new JButton("Consulta avanzada");
+		btnConsulta.setFocusPainted(false);
+		btnConsulta.addActionListener(this);
 
-		root.add(Estilo.encabezado("Clientes", null, consulta), BorderLayout.NORTH);
+		btnVolver = new JButton("Cerrar sesión");
+		btnVolver.setFocusPainted(false);
+		btnVolver.addActionListener(this);
 
-		JPanel centro = new JPanel(new BorderLayout(0, 18));
-		centro.setOpaque(false);
-		centro.add(crearFormulario(volver), BorderLayout.NORTH);
-		centro.add(crearListado(), BorderLayout.CENTER);
-		root.add(centro, BorderLayout.CENTER);
-	}
+		jpNavegacion.add(btnConsulta);
+		jpNavegacion.add(btnVolver);
+		jpSuperior.add(jpNavegacion, BorderLayout.EAST);
+		jpPrincipal.add(jpSuperior, BorderLayout.NORTH);
 
-	private JPanel crearFormulario(JButton volver) {
-		JPanel form = Estilo.tarjeta();
-		form.setLayout(new BorderLayout(0, 17));
+		// Panel central (formulario + tabla)
+		jpCentro = new JPanel(new BorderLayout(0, 12));
 
-		JPanel formHead = new JPanel(new BorderLayout());
-		formHead.setOpaque(false);
+		jpFormulario = new JPanel(new BorderLayout(0, 10));
+		jpFormulario.setBorder(BorderFactory.createTitledBorder("Datos del cliente"));
 
-		JPanel titulos = new JPanel(new GridLayout(1, 1));
-		titulos.setOpaque(false);
-		titulo = new JLabel("Datos del cliente");
-		titulo.setFont(new Font("Segoe UI", Font.BOLD, 18));
-		titulos.add(titulo);
-
-		formHead.add(titulos, BorderLayout.CENTER);
-		formHead.add(volver, BorderLayout.EAST);
-		form.add(formHead, BorderLayout.NORTH);
-
-		Estilo.aplicarCampo(txtId);
+		txtId = new JTextFieldNumerico(10);
 		txtId.setToolTipText("Captura un ID y presiona Enter para buscar");
 		txtId.addKeyListener(this);
 
-		Estilo.aplicarCampo(nombre);
-		nombre.setObligatorio(true);
+		txtNombre = new JTextFieldValidado(50);
+		txtNombre.setObligatorio(true);
 
-		Estilo.aplicarCampo(apellidos);
-		apellidos.setObligatorio(true);
+		txtApellidos = new JTextFieldValidado(50);
+		txtApellidos.setObligatorio(true);
 
-		JPanel campos = new JPanel(new GridLayout(2, 3, 16, 14));
-		campos.setOpaque(false);
-		campos.add(campo("ID Cliente", txtId));
-		campos.add(campo("Nombre", nombre));
-		campos.add(campo("Apellidos", apellidos));
-		campos.add(campo("Sexo", sexo));
-		campos.add(campo("Límite de crédito", limite));
-		campos.add(campo("Tipo de cliente", tipo));
-		form.add(campos, BorderLayout.CENTER);
+		cmbSexo = new JComboBox<>(new String[] { "Selecciona…", "Femenino", "Masculino" });
+		txtLimite = new JTextField();
+		cmbTipo = new ComboTipoCliente();
 
-		form.add(crearBotones(), BorderLayout.SOUTH);
-		return form;
+		jpCampos = new JPanel(new GridLayout(2, 3, 14, 10));
+		jpCampos.setBorder(new EmptyBorder(6, 10, 4, 10));
+		jpCampos.add(crearCampo("ID Cliente:", txtId));
+		jpCampos.add(crearCampo("Nombre:", txtNombre));
+		jpCampos.add(crearCampo("Apellidos:", txtApellidos));
+		jpCampos.add(crearCampo("Sexo:", cmbSexo));
+		jpCampos.add(crearCampo("Límite de crédito:", txtLimite));
+		jpCampos.add(crearCampo("Tipo de cliente:", cmbTipo));
+		jpFormulario.add(jpCampos, BorderLayout.CENTER);
+
+		pnlBotones = new PanelBotonesCRUD();
+		pnlBotones.getBtnNuevo().addActionListener(this);
+		pnlBotones.getBtnGuardar().addActionListener(this);
+		pnlBotones.getBtnEliminar().addActionListener(this);
+		pnlBotones.getBtnLimpiar().addActionListener(this);
+		pnlBotones.getBtnBuscar().addActionListener(this);
+		jpFormulario.add(pnlBotones, BorderLayout.SOUTH);
+
+		jpCentro.add(jpFormulario, BorderLayout.NORTH);
+
+		// Tabla de registros
+		jpListado = new JPanel(new BorderLayout());
+		jpListado.setBorder(BorderFactory.createTitledBorder("Clientes registrados"));
+
+		modelo = new DefaultTableModel(
+				new Object[] { "ID", "Nombre", "Apellidos", "Sexo", "Límite de crédito", "Tipo de cliente" }, 0) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public boolean isCellEditable(int fila, int columna) {
+				return false;
+			}
+		};
+
+		tblClientes = new JTable(modelo);
+		tblClientes.setRowHeight(24);
+		tblClientes.setFillsViewportHeight(true);
+		tblClientes.getTableHeader().setReorderingAllowed(false);
+		tblClientes.getSelectionModel().addListSelectionListener(this);
+
+		jpListado.add(new JScrollPane(tblClientes), BorderLayout.CENTER);
+		jpCentro.add(jpListado, BorderLayout.CENTER);
+
+		jpPrincipal.add(jpCentro, BorderLayout.CENTER);
 	}
 
-	private JPanel crearBotones() {
-		botones.setOpaque(false);
-		botones.getBtnNuevo().addActionListener(this);
-		botones.getBtnGuardar().addActionListener(this);
-		botones.getBtnEliminar().addActionListener(this);
-		botones.getBtnLimpiar().addActionListener(this);
-		botones.getBtnBuscar().addActionListener(this);
-		return botones;
-	}
-
-	private JPanel crearListado() {
-		JPanel listado = Estilo.tarjeta();
-		listado.setLayout(new BorderLayout(0, 12));
-
-		JPanel encabezado = new JPanel(new BorderLayout());
-		encabezado.setOpaque(false);
-		JLabel lblListado = new JLabel("Clientes registrados");
-		lblListado.setFont(new Font("Segoe UI", Font.BOLD, 18));
-		encabezado.add(lblListado, BorderLayout.WEST);
-		listado.add(encabezado, BorderLayout.NORTH);
-
-		Estilo.tabla(tabla);
-		tabla.setAutoCreateRowSorter(false);
-		tabla.getSelectionModel().addListSelectionListener(this);
-
-		listado.add(new JScrollPane(tabla), BorderLayout.CENTER);
-		return listado;
-	}
-
-	private JPanel campo(String titulo, JComponent componente) {
-		JPanel panel = new JPanel(new BorderLayout(0, 6));
-		panel.setOpaque(false);
-		etiqueta = Estilo.etiqueta(titulo);
-		etiqueta.setForeground(Color.BLACK);
-		panel.add(etiqueta, BorderLayout.NORTH);
-
-		if (componente instanceof JComboBox) {
-			componente.setPreferredSize(new Dimension(220, 38));
-		}
-		panel.add(componente, BorderLayout.CENTER);
-		return panel;
+	private JPanel crearCampo(String etiqueta, JComponent componente) {
+		JPanel jpCampo = new JPanel(new BorderLayout(0, 4));
+		jpCampo.add(new JLabel(etiqueta), BorderLayout.NORTH);
+		componente.setPreferredSize(new Dimension(180, 28));
+		jpCampo.add(componente, BorderLayout.CENTER);
+		return jpCampo;
 	}
 
 	public void limpia() {
 		idSeleccionado = -1;
-		tabla.clearSelection();
+		tblClientes.clearSelection();
 		txtId.setValor(null);
-		nombre.setText("");
-		apellidos.setText("");
-		limite.setText("");
-		sexo.setSelectedIndex(0);
+		txtNombre.setText("");
+		txtApellidos.setText("");
+		txtLimite.setText("");
+		cmbSexo.setSelectedIndex(0);
 
-		if (tipo.getItemCount() > 0) {
-			tipo.setSelectedIndex(0);
+		if (cmbTipo.getItemCount() > 0) {
+			cmbTipo.setSelectedIndex(0);
 		}
 	}
 
@@ -202,54 +187,54 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtId.setEnabled(true);
 		soloLectura();
 
-		botones.getBtnNuevo().setEnabled(true);
-		botones.getBtnGuardar().setEnabled(false);
-		botones.getBtnGuardar().setText("Guardar");
-		botones.getBtnEliminar().setEnabled(false);
-		botones.getBtnLimpiar().setEnabled(true);
-		botones.getBtnLimpiar().setText("Limpiar");
-		botones.getBtnBuscar().setEnabled(true);
+		pnlBotones.getBtnNuevo().setEnabled(true);
+		pnlBotones.getBtnGuardar().setEnabled(false);
+		pnlBotones.getBtnGuardar().setText("Guardar");
+		pnlBotones.getBtnEliminar().setEnabled(false);
+		pnlBotones.getBtnLimpiar().setEnabled(true);
+		pnlBotones.getBtnLimpiar().setText("Limpiar");
+		pnlBotones.getBtnBuscar().setEnabled(true);
 		txtId.requestFocus();
 	}
 
 	public void activaFormulario() {
-		nombre.setEnabled(true);
-		apellidos.setEnabled(true);
-		sexo.setEnabled(true);
-		limite.setEnabled(true);
-		tipo.setEnabled(true);
+		txtNombre.setEnabled(true);
+		txtApellidos.setEnabled(true);
+		cmbSexo.setEnabled(true);
+		txtLimite.setEnabled(true);
+		cmbTipo.setEnabled(true);
 	}
 
 	public void soloLectura() {
-		nombre.setEnabled(false);
-		apellidos.setEnabled(false);
-		sexo.setEnabled(false);
-		limite.setEnabled(false);
-		tipo.setEnabled(false);
+		txtNombre.setEnabled(false);
+		txtApellidos.setEnabled(false);
+		cmbSexo.setEnabled(false);
+		txtLimite.setEnabled(false);
+		cmbTipo.setEnabled(false);
 	}
 
 	public void muestraCliente(Cliente cliente) {
 		idSeleccionado = cliente.getCliid();
 		txtId.setValor(cliente.getCliid());
-		nombre.setText(cliente.getClinombre());
-		apellidos.setText(cliente.getCliApellidos());
-		sexo.setSelectedItem(sexoNombre(cliente.getCliSexo()));
-		limite.setText(String.format(Locale.US, "%.2f", cliente.getCliLimiteCredito()));
+		txtNombre.setText(cliente.getClinombre());
+		txtApellidos.setText(cliente.getCliApellidos());
+		cmbSexo.setSelectedItem(sexoNombre(cliente.getCliSexo()));
+		txtLimite.setText(String.format(Locale.US, "%.2f", cliente.getCliLimiteCredito()));
 
-		for (int i = 0; i < tipo.getItemCount(); i++) {
-			if (tipo.getItemAt(i).getTipid() == cliente.getTipid()) {
-				tipo.setSelectedIndex(i);
+		for (int i = 0; i < cmbTipo.getItemCount(); i++) {
+			if (cmbTipo.getItemAt(i).getTipid() == cliente.getTipid()) {
+				cmbTipo.setSelectedIndex(i);
 				break;
 			}
 		}
 
 		activaFormulario();
 		txtId.setEnabled(false);
-		botones.getBtnNuevo().setEnabled(true);
-		botones.getBtnGuardar().setText("Actualizar");
-		botones.getBtnGuardar().setEnabled(true);
-		botones.getBtnEliminar().setEnabled(true);
-		botones.getBtnLimpiar().setText("Cancelar");
+		pnlBotones.getBtnNuevo().setEnabled(true);
+		pnlBotones.getBtnGuardar().setText("Actualizar");
+		pnlBotones.getBtnGuardar().setEnabled(true);
+		pnlBotones.getBtnEliminar().setEnabled(true);
+		pnlBotones.getBtnLimpiar().setText("Cancelar");
 	}
 
 	private void refrescar() {
@@ -274,24 +259,25 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		activaFormulario();
 		txtId.setEnabled(false);
 
-		botones.getBtnNuevo().setEnabled(false);
-		botones.getBtnGuardar().setText("Guardar");
-		botones.getBtnGuardar().setEnabled(true);
-		botones.getBtnEliminar().setEnabled(false);
-		botones.getBtnLimpiar().setText("Cancelar");
-		nombre.requestFocus();
+		pnlBotones.getBtnNuevo().setEnabled(false);
+		pnlBotones.getBtnGuardar().setText("Guardar");
+		pnlBotones.getBtnGuardar().setEnabled(true);
+		pnlBotones.getBtnEliminar().setEnabled(false);
+		pnlBotones.getBtnLimpiar().setText("Cancelar");
+		txtNombre.requestFocus();
 	}
 
 	private void guardar() {
-		boolean nombreOk = nombre.validarCampo();
-		boolean apellidosOk = apellidos.validarCampo();
-		String nombreCliente = nombre.getText().trim();
-		String apellidosCliente = apellidos.getText().trim();
-		String importe = limite.getText().trim();
-		Tipo tipoSeleccionado = tipo.getTipoSeleccionado();
+		boolean nombreOk = txtNombre.validarCampo();
+		boolean apellidosOk = txtApellidos.validarCampo();
+		String nombreCliente = txtNombre.getText().trim();
+		String apellidosCliente = txtApellidos.getText().trim();
+		String importe = txtLimite.getText().trim();
+		Tipo tipoSeleccionado = cmbTipo.getTipoSeleccionado();
 
 		if (!nombreOk || !apellidosOk || Validaciones.esVacio(nombreCliente) || Validaciones.esVacio(apellidosCliente)
-				|| sexo.getSelectedIndex() == 0 || tipoSeleccionado == null || !Validaciones.esDecimalValido(importe)) {
+				|| cmbSexo.getSelectedIndex() == 0 || tipoSeleccionado == null
+				|| !Validaciones.esDecimalValido(importe)) {
 			Mensajes.mostrarAdvertencia(this, "Completa todos los campos y captura un límite de crédito válido.");
 			return;
 		}
@@ -299,11 +285,11 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		double cantidad = Double.parseDouble(importe.replace("$", "").replace(",", "").trim());
 		if (!Double.isFinite(cantidad) || cantidad < 0) {
 			Mensajes.mostrarAdvertencia(this, "El límite de crédito debe ser un importe positivo y finito.");
-			limite.requestFocus();
+			txtLimite.requestFocus();
 			return;
 		}
 
-		String sexoCodigo = sexo.getSelectedIndex() == 1 ? "F" : "M";
+		String sexoCodigo = cmbSexo.getSelectedIndex() == 1 ? "F" : "M";
 		if (!Validaciones.esSexoValido(sexoCodigo)) {
 			Mensajes.mostrarAdvertencia(this, "Selecciona un sexo válido.");
 			return;
@@ -339,12 +325,12 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 	}
 
 	private void cargarSeleccion() {
-		int filaVista = tabla.getSelectedRow();
+		int filaVista = tblClientes.getSelectedRow();
 		if (filaVista < 0) {
 			return;
 		}
 
-		int fila = tabla.convertRowIndexToModel(filaVista);
+		int fila = tblClientes.convertRowIndexToModel(filaVista);
 		int id = (int) modelo.getValueAt(fila, 0);
 		Cliente cliente = clientesPorId.get(id);
 		if (cliente != null) {
@@ -383,20 +369,20 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 	@Override
 	public void actionPerformed(ActionEvent e) {
 		Object src = e.getSource();
-		if (src == volver) {
+		if (src == btnVolver) {
 			new FrmLogin().setVisible(true);
 			dispose();
-		} else if (src == consulta) {
+		} else if (src == btnConsulta) {
 			abrirConsulta();
-		} else if (src == botones.getBtnNuevo()) {
+		} else if (src == pnlBotones.getBtnNuevo()) {
 			prepararNuevo();
-		} else if (src == botones.getBtnGuardar()) {
+		} else if (src == pnlBotones.getBtnGuardar()) {
 			guardar();
-		} else if (src == botones.getBtnEliminar()) {
+		} else if (src == pnlBotones.getBtnEliminar()) {
 			eliminar();
-		} else if (src == botones.getBtnLimpiar()) {
+		} else if (src == pnlBotones.getBtnLimpiar()) {
 			estadoInicial();
-		} else if (src == botones.getBtnBuscar()) {
+		} else if (src == pnlBotones.getBtnBuscar()) {
 			buscarPorId();
 		}
 	}
