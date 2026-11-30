@@ -34,6 +34,7 @@ public class FrmLogin extends JFrame implements ActionListener {
 
 	public FrmLogin() {
 		super("Envíos | Inicio de sesión");
+		setLocationRelativeTo(null);
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setSize(460, 360);
 		setMinimumSize(new Dimension(420, 330));
@@ -44,7 +45,6 @@ public class FrmLogin extends JFrame implements ActionListener {
 	}
 
 	private void initComponents() {
-		getRootPane().setDefaultButton(btnConectar);
 		jpPrincipal = new JPanel(new BorderLayout(10, 12));
 		jpPrincipal.setBorder(new EmptyBorder(16, 20, 16, 20));
 		setContentPane(jpPrincipal);
@@ -61,10 +61,13 @@ public class FrmLogin extends JFrame implements ActionListener {
 
 		txtServidor = new JTextField(18);
 		txtServidor.setToolTipText("Nombre o dirección del servidor");
+		
 		txtBase = new JTextField(18);
 		txtBase.setToolTipText("Nombre de la base de datos");
+		
 		txtUsuario = new JTextField(18);
 		txtUsuario.setToolTipText("Usuario de SQL Server");
+		
 		txtContrasena = new JPasswordField(18);
 		txtContrasena.setToolTipText("Contraseña de SQL Server");
 
@@ -72,6 +75,7 @@ public class FrmLogin extends JFrame implements ActionListener {
 		gbc.gridy = 0;
 		gbc.weightx = 0.0;
 		jpCampos.add(new JLabel("Servidor:"), gbc);
+		
 		gbc.gridx = 1;
 		gbc.weightx = 1.0;
 		jpCampos.add(txtServidor, gbc);
@@ -80,6 +84,7 @@ public class FrmLogin extends JFrame implements ActionListener {
 		gbc.gridy = 1;
 		gbc.weightx = 0.0;
 		jpCampos.add(new JLabel("Base de datos:"), gbc);
+		
 		gbc.gridx = 1;
 		gbc.weightx = 1.0;
 		jpCampos.add(txtBase, gbc);
@@ -88,6 +93,7 @@ public class FrmLogin extends JFrame implements ActionListener {
 		gbc.gridy = 2;
 		gbc.weightx = 0.0;
 		jpCampos.add(new JLabel("Usuario:"), gbc);
+		
 		gbc.gridx = 1;
 		gbc.weightx = 1.0;
 		jpCampos.add(txtUsuario, gbc);
@@ -96,6 +102,7 @@ public class FrmLogin extends JFrame implements ActionListener {
 		gbc.gridy = 3;
 		gbc.weightx = 0.0;
 		jpCampos.add(new JLabel("Contraseña:"), gbc);
+		
 		gbc.gridx = 1;
 		gbc.weightx = 1.0;
 		jpCampos.add(txtContrasena, gbc);

@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -55,7 +56,8 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 	private int idSeleccionado = -1;
 
 	public FrmClientes() {
-		super("Envíos · Clientes");
+		super("Envíos | Clientes");
+		setLocationRelativeTo(null);
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setSize(960, 640);
 		setMinimumSize(new Dimension(840, 560));
@@ -244,7 +246,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 			modelo.setRowCount(0);
 			clientesPorId.clear();
 
-			for (Cliente cliente : ClienteDAO.ConsultarGeneral("", "", "TODOS", 0)) {
+			for (Cliente cliente : ClienteDAO.consultar("", "", "TODOS", 0)) {
 				clientesPorId.put(cliente.getCliid(), cliente);
 				modelo.addRow(new Object[] { cliente.getCliid(), cliente.getClinombre(), cliente.getCliApellidos(),
 						sexoNombre(cliente.getCliSexo()),
@@ -319,7 +321,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 				Cliente cliente = new Cliente(idSeleccionado < 0 ? 0 : idSeleccionado, txtNombre.getText(),
 						txtApellidos.getText(), sexo, cantidad, tipid, tipnombre);
 
-				int idGenerado = ClienteDAO.Guardar(cliente);
+				int idGenerado = ClienteDAO.guardar(cliente);
 				Mensajes.mostrarInfo(this, "Cliente guardado correctamente con ID: " + idGenerado);
 				refrescar();
 				estadoInicial();
@@ -339,7 +341,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 			if (respuesta == javax.swing.JOptionPane.YES_OPTION) {
 				try {
-					ClienteDAO.Elimina(idSeleccionado);
+					ClienteDAO.Eliminar(idSeleccionado);
 					Mensajes.mostrarInfo(this, "Cliente eliminado correctamente.");
 					refrescar();
 					estadoInicial();
@@ -360,7 +362,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 			}
 
 			try {
-				Cliente encontrado = ClienteDAO.Consultar(idBuscado);
+				Cliente encontrado = ClienteDAO.buscar(idBuscado);
 				if (encontrado != null && encontrado.getCliid() > 0) {
 					muestraCliente(encontrado);
 				} else {

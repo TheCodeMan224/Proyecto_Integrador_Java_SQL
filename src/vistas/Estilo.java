@@ -172,7 +172,7 @@ public final class Estilo {
 		}
 		return panel;
 	}
-
+	
 	private Estilo() {
 	}
 }
