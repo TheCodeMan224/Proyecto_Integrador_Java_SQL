@@ -253,77 +253,6 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 	}
 
-	private void prepararNuevo() {
-		limpia();
-		idSeleccionado = 0;
-		activaFormulario();
-		txtId.setEnabled(false);
-
-		pnlBotones.getBtnNuevo().setEnabled(false);
-		pnlBotones.getBtnGuardar().setText("Guardar");
-		pnlBotones.getBtnGuardar().setEnabled(true);
-		pnlBotones.getBtnEliminar().setEnabled(false);
-		pnlBotones.getBtnLimpiar().setText("Cancelar");
-		txtNombre.requestFocus();
-	}
-
-	private void guardar() {
-		boolean nombreOk = txtNombre.validarCampo();
-		boolean apellidosOk = txtApellidos.validarCampo();
-		String nombreCliente = txtNombre.getText().trim();
-		String apellidosCliente = txtApellidos.getText().trim();
-		String importe = txtLimite.getText().trim();
-		Tipo tipoSeleccionado = cmbTipo.getTipoSeleccionado();
-
-		if (!nombreOk || !apellidosOk || Validaciones.esVacio(nombreCliente) || Validaciones.esVacio(apellidosCliente)
-				|| cmbSexo.getSelectedIndex() == 0 || tipoSeleccionado == null
-				|| !Validaciones.esDecimalValido(importe)) {
-			Mensajes.mostrarAdvertencia(this, "Completa todos los campos y captura un límite de crédito válido.");
-			return;
-		}
-
-		double cantidad = Double.parseDouble(importe.replace("$", "").replace(",", "").trim());
-		if (!Double.isFinite(cantidad) || cantidad < 0) {
-			Mensajes.mostrarAdvertencia(this, "El límite de crédito debe ser un importe positivo y finito.");
-			txtLimite.requestFocus();
-			return;
-		}
-
-		String sexoCodigo = cmbSexo.getSelectedIndex() == 1 ? "F" : "M";
-		if (!Validaciones.esSexoValido(sexoCodigo)) {
-			Mensajes.mostrarAdvertencia(this, "Selecciona un sexo válido.");
-			return;
-		}
-
-		try {
-			Cliente cliente = new Cliente(idSeleccionado < 0 ? 0 : idSeleccionado, nombreCliente, apellidosCliente,
-					sexoCodigo.charAt(0), cantidad, tipoSeleccionado.getTipid(), tipoSeleccionado.getTipnombre());
-
-			ClienteDAO.Guardar(cliente);
-			Mensajes.mostrarInfo(this, "Cliente guardado correctamente.");
-			refrescar();
-			estadoInicial();
-		} catch (Exception ex) {
-			Mensajes.mostrarError(this, "No se pudo guardar el cliente: " + ex.getMessage());
-		}
-	}
-
-	private void buscarPorId() {
-		Integer idBuscado = txtId.getValor();
-		if (idBuscado == null) {
-			abrirConsulta();
-			return;
-		}
-
-		Cliente encontrado = clientesPorId.get(idBuscado);
-		if (encontrado != null) {
-			muestraCliente(encontrado);
-		} else {
-			Mensajes.mostrarAdvertencia(this, "No se encontró un cliente con el ID " + idBuscado + ".");
-			txtId.requestFocus();
-		}
-	}
-
 	private void cargarSeleccion() {
 		int filaVista = tblClientes.getSelectedRow();
 		if (filaVista < 0) {
@@ -338,52 +267,107 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 	}
 
-	private void eliminar() {
-		if (idSeleccionado <= 0) {
-			Mensajes.mostrarAdvertencia(this, "Selecciona un cliente de la tabla.");
-			return;
-		}
-		if (!Mensajes.confirmar(this, "¿Eliminar el cliente seleccionado?")) {
-			return;
-		}
-
-		try {
-			ClienteDAO.Elimina(idSeleccionado);
-			Mensajes.mostrarInfo(this, "Cliente eliminado.");
-			refrescar();
-			estadoInicial();
-		} catch (Exception ex) {
-			Mensajes.mostrarError(this, "No se pudo eliminar el cliente: " + ex.getMessage());
-		}
-	}
-
 	private String sexoNombre(char codigo) {
 		return Character.toUpperCase(codigo) == 'F' ? "Femenino" : "Masculino";
 	}
 
-	private void abrirConsulta() {
-		new FrmConsultaClientes().setVisible(true);
-		dispose();
-	}
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
-		Object src = e.getSource();
-		if (src == btnVolver) {
+		if (e.getSource() == btnVolver) {
 			new FrmLogin().setVisible(true);
 			dispose();
-		} else if (src == btnConsulta) {
-			abrirConsulta();
-		} else if (src == pnlBotones.getBtnNuevo()) {
-			prepararNuevo();
-		} else if (src == pnlBotones.getBtnGuardar()) {
-			guardar();
-		} else if (src == pnlBotones.getBtnEliminar()) {
-			eliminar();
-		} else if (src == pnlBotones.getBtnLimpiar()) {
+		}
+		if (e.getSource() == btnConsulta) {
+			new FrmConsultaClientes().setVisible(true);
+			dispose();
+		}
+		if (e.getSource() == pnlBotones.getBtnNuevo()) {
+			limpia();
+			idSeleccionado = 0;
+			activaFormulario();
+			txtId.setEnabled(false);
+
+			pnlBotones.getBtnNuevo().setEnabled(false);
+			pnlBotones.getBtnGuardar().setText("Guardar");
+			pnlBotones.getBtnGuardar().setEnabled(true);
+			pnlBotones.getBtnEliminar().setEnabled(false);
+			pnlBotones.getBtnLimpiar().setText("Cancelar");
+			txtNombre.requestFocus();
+		}
+		if (e.getSource() == pnlBotones.getBtnGuardar()) {
+			try {
+				String importe = txtLimite.getText().trim();
+				if (!Validaciones.esDecimalValido(importe)) {
+					throw new Exception("El límite de crédito debe ser un número válido mayor o igual a 0.");
+				}
+				double cantidad = Double.parseDouble(importe.replace("$", "").replace(",", "").trim());
+
+				char sexo = ' ';
+				if (cmbSexo.getSelectedIndex() == 1) {
+					sexo = 'F';
+				} else if (cmbSexo.getSelectedIndex() == 2) {
+					sexo = 'M';
+				}
+
+				Tipo tipoSeleccionado = cmbTipo.getTipoSeleccionado();
+				int tipid = (tipoSeleccionado != null) ? tipoSeleccionado.getTipid() : 0;
+				String tipnombre = (tipoSeleccionado != null) ? tipoSeleccionado.getTipnombre() : "";
+
+				Cliente cliente = new Cliente(idSeleccionado < 0 ? 0 : idSeleccionado, txtNombre.getText(),
+						txtApellidos.getText(), sexo, cantidad, tipid, tipnombre);
+
+				int idGenerado = ClienteDAO.Guardar(cliente);
+				Mensajes.mostrarInfo(this, "Cliente guardado correctamente con ID: " + idGenerado);
+				refrescar();
+				estadoInicial();
+			} catch (Exception ex) {
+				Mensajes.mostrarError(this, ex.getMessage());
+			}
+		}
+		if (e.getSource() == pnlBotones.getBtnEliminar()) {
+			if (idSeleccionado <= 0) {
+				Mensajes.mostrarAdvertencia(this, "Selecciona primero un cliente para eliminar.");
+				return;
+			}
+
+			int respuesta = javax.swing.JOptionPane.showConfirmDialog(this,
+					"¿Deseas eliminar al cliente con ID " + idSeleccionado + "?", "Confirmar eliminación",
+					javax.swing.JOptionPane.YES_NO_OPTION); // primero pregunta si está seguro de querer eliminarlo
+
+			if (respuesta == javax.swing.JOptionPane.YES_OPTION) { // si la respuesta es sí
+				try {
+					ClienteDAO.Elimina(idSeleccionado);
+					Mensajes.mostrarInfo(this, "Cliente eliminado correctamente.");
+					refrescar();
+					estadoInicial();
+				} catch (Exception ex) {
+					Mensajes.mostrarError(this, "No se pudo eliminar el cliente: " + ex.getMessage());
+				}
+			}
+		}
+		if (e.getSource() == pnlBotones.getBtnLimpiar()) {
 			estadoInicial();
-		} else if (src == pnlBotones.getBtnBuscar()) {
-			buscarPorId();
+		}
+		if (e.getSource() == pnlBotones.getBtnBuscar()) {
+			Integer idBuscado = txtId.getValor();
+			if (idBuscado == null) {
+				new FrmConsultaClientes().setVisible(true);
+				dispose();
+				return;
+			}
+
+			try {
+				Cliente encontrado = ClienteDAO.Consultar(idBuscado);
+				if (encontrado != null && encontrado.getCliid() > 0) {
+					muestraCliente(encontrado);
+				} else {
+					Mensajes.mostrarAdvertencia(this, "No se encontró un cliente con el ID " + idBuscado + ".");
+					txtId.requestFocus();
+				}
+			} catch (Exception ex) {
+				Mensajes.mostrarError(this, "Error al buscar el cliente: " + ex.getMessage());
+			}
 		}
 	}
 
@@ -401,7 +385,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 	@Override
 	public void keyPressed(KeyEvent e) {
 		if (e.getSource() == txtId && e.getKeyCode() == KeyEvent.VK_ENTER) {
-			buscarPorId();
+			pnlBotones.getBtnBuscar().doClick();
 		}
 	}
 

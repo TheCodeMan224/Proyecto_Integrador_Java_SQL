@@ -50,7 +50,7 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 
 		initComponents();
 		prepararComboTipos();
-		buscar();
+		btnBuscar.doClick(); // Ejecuta la búsqueda general al abrir
 	}
 
 	private void initComponents() {
@@ -135,6 +135,11 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 	}
 
 	private void prepararComboTipos() {
+		// Si ComboTipoCliente ya traía un texto por defecto (ej. "Selecciona..."), lo quita primero
+		if (cmbTipo.getItemCount() > 0 && cmbTipo.getItemAt(0).getTipid() <= 0) {
+			cmbTipo.removeItemAt(0);
+		}
+
 		Tipo todos = new Tipo();
 		todos.setTipid(0);
 		todos.setTipnombre("Todos");
@@ -142,52 +147,49 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 		cmbTipo.setSelectedIndex(0);
 	}
 
-	private void limpiarFiltros() {
-		txtNombre.setText("");
-		txtApellidos.setText("");
-		cmbSexo.setSelectedIndex(0);
-		if (cmbTipo.getItemCount() > 0) {
-			cmbTipo.setSelectedIndex(0);
-		}
-		buscar();
-	}
-
-	private void buscar() {
-		String sexoCodigo = "TODOS";
-		if (cmbSexo.getSelectedIndex() == 1) {
-			sexoCodigo = "F";
-		} else if (cmbSexo.getSelectedIndex() == 2) {
-			sexoCodigo = "M";
-		}
-
-		Tipo tipoSeleccionado = cmbTipo.getTipoSeleccionado();
-		int tipoId = tipoSeleccionado != null ? tipoSeleccionado.getTipid() : 0;
-
-		try {
-			modelo.setRowCount(0);
-			for (Cliente cliente : ClienteDAO.ConsultarGeneral(txtNombre.getText().trim(), txtApellidos.getText().trim(),
-					sexoCodigo, tipoId)) {
-				String sexoTexto = Character.toUpperCase(cliente.getCliSexo()) == 'F' ? "Femenino" : "Masculino";
-
-				modelo.addRow(new Object[] { cliente.getCliid(), cliente.getClinombre(), cliente.getCliApellidos(),
-						sexoTexto, String.format(Locale.US, "$%,.2f", cliente.getCliLimiteCredito()),
-						cliente.getTipnombre() });
-			}
-		} catch (Exception ex) {
-			Mensajes.mostrarError(this, "No se pudo realizar la consulta: " + ex.getMessage());
-		}
-	}
-
 	@Override
 	public void actionPerformed(ActionEvent e) {
-		Object src = e.getSource();
-		if (src == btnVolver) {
+		if (e.getSource() == btnVolver) {
 			new FrmClientes().setVisible(true);
 			dispose();
-		} else if (src == btnLimpiar) {
-			limpiarFiltros();
-		} else if (src == btnBuscar) {
-			buscar();
+		}
+		if (e.getSource() == btnLimpiar) {
+			txtNombre.setText("");
+			txtApellidos.setText("");
+			cmbSexo.setSelectedIndex(0);
+			if (cmbTipo.getItemCount() > 0) {
+				cmbTipo.setSelectedIndex(0);
+			}
+			
+		}
+		if (e.getSource() == btnBuscar) {
+			String sexoCodigo = "TODOS";
+			if (cmbSexo.getSelectedIndex() == 1) {
+				sexoCodigo = "F";
+			} else if (cmbSexo.getSelectedIndex() == 2) {
+				sexoCodigo = "M";
+			}
+
+			Tipo tipoSeleccionado = cmbTipo.getTipoSeleccionado();
+			int tipoId = tipoSeleccionado != null ? tipoSeleccionado.getTipid() : 0;
+
+			try {
+				modelo.setRowCount(0);
+				for (Cliente cliente : ClienteDAO.ConsultarGeneral(txtNombre.getText().trim(),
+						txtApellidos.getText().trim(), sexoCodigo, tipoId)) {
+					String sexoTexto = Character.toUpperCase(cliente.getCliSexo()) == 'F' ? "Femenino" : "Masculino";
+
+					modelo.addRow(new Object[] { cliente.getCliid(), cliente.getClinombre(), cliente.getCliApellidos(),
+							sexoTexto, String.format(Locale.US, "$%,.2f", cliente.getCliLimiteCredito()),
+							cliente.getTipnombre() });
+				}
+
+				if (modelo.getRowCount() == 0) {
+					Mensajes.mostrarInfo(this, "No se encontraron clientes con los filtros seleccionados.");
+				}
+			} catch (Exception ex) {
+				Mensajes.mostrarError(this, "No se pudo realizar la consulta: " + ex.getMessage());
+			}
 		}
 	}
 }

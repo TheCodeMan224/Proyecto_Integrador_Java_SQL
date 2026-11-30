@@ -40,9 +40,11 @@ public class FrmLogin extends JFrame implements ActionListener {
 		setLocationRelativeTo(null);
 
 		initComponents();
+		getRootPane().setDefaultButton(btnConectar);
 	}
 
 	private void initComponents() {
+		getRootPane().setDefaultButton(btnConectar);
 		jpPrincipal = new JPanel(new BorderLayout(10, 12));
 		jpPrincipal.setBorder(new EmptyBorder(16, 20, 16, 20));
 		setContentPane(jpPrincipal);
