@@ -22,12 +22,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
-
 import componentes.ComboTipoCliente;
 import componentes.JTextFieldNumerico;
 import componentes.JTextFieldValidado;
@@ -36,14 +34,13 @@ import dao.ClienteDAO;
 import entidades.Cliente;
 import entidades.Tipo;
 import utilerias.Mensajes;
-import utilerias.Validaciones;
 
 public class FrmClientes extends JFrame implements ActionListener, KeyListener, ListSelectionListener {
 	private static final long serialVersionUID = 1L;
 
 	private JTextFieldNumerico txtId;
 	private JTextFieldValidado txtNombre, txtApellidos;
-	private JTextField txtLimite;
+	private JTextFieldNumerico txtLimite; //SE CAMBIÓ JTEXTFIELDNUMERICO
 	private JComboBox<String> cmbSexo;
 	private ComboTipoCliente cmbTipo;
 	private PanelBotonesCRUD pnlBotones;
@@ -106,12 +103,17 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 		txtNombre = new JTextFieldValidado(50);
 		txtNombre.setObligatorio(true);
+		txtNombre.setMayusculas(true);   // se agregó
+		txtNombre.setSoloLetras(true);  //se agregó
 
 		txtApellidos = new JTextFieldValidado(50);
 		txtApellidos.setObligatorio(true);
+		txtApellidos.setMayusculas(true);  //se agregó
+		txtApellidos.setSoloLetras(true);  //se agregó
 
 		cmbSexo = new JComboBox<>(new String[] { "Selecciona…", "Femenino", "Masculino" });
-		txtLimite = new JTextField();
+		txtLimite = new JTextFieldNumerico(12); //SE CAMBIÓ-SE CREÓ COMO JTEXTFIELDNUMERICO
+		txtLimite.setPermitirDecimales(true);
 		cmbTipo = new ComboTipoCliente();
 
 		jpCampos = new JPanel(new GridLayout(2, 3, 14, 10));
@@ -174,7 +176,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtId.setValor(null);
 		txtNombre.setText("");
 		txtApellidos.setText("");
-		txtLimite.setText("");
+		txtLimite.setValor(null); //SE CAMBIÓ A SETVALOR(NULL)
 		cmbSexo.setSelectedIndex(0);
 
 		if (cmbTipo.getItemCount() > 0) {
@@ -219,7 +221,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtNombre.setText(cliente.getClinombre());
 		txtApellidos.setText(cliente.getCliApellidos());
 		cmbSexo.setSelectedItem(sexoNombre(cliente.getCliSexo()));
-		txtLimite.setText(String.format(Locale.US, "%.2f", cliente.getCliLimiteCredito()));
+		txtLimite.setValorDecimal(cliente.getCliLimiteCredito()); //SE CAMBIÓ
 
 		for (int i = 0; i < cmbTipo.getItemCount(); i++) {
 			if (cmbTipo.getItemAt(i).getTipid() == cliente.getTipid()) {
@@ -271,7 +273,6 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		return Character.toUpperCase(codigo) == 'F' ? "Femenino" : "Masculino";
 	}
 
-
 	@Override
 	public void actionPerformed(ActionEvent e) {
 		if (e.getSource() == btnVolver) {
@@ -297,11 +298,12 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 		if (e.getSource() == pnlBotones.getBtnGuardar()) {
 			try {
-				String importe = txtLimite.getText().trim();
-				if (!Validaciones.esDecimalValido(importe)) {
-					throw new Exception("El límite de crédito debe ser un número válido mayor o igual a 0.");
+				//SE CAMBIÓ
+				Double limiteValor = txtLimite.getValorDecimal();
+				if (limiteValor == null || limiteValor < 0) {
+				    throw new Exception("El límite de crédito debe ser un número válido mayor o igual a 0.");
 				}
-				double cantidad = Double.parseDouble(importe.replace("$", "").replace(",", "").trim());
+				double cantidad = limiteValor;
 
 				char sexo = ' ';
 				if (cmbSexo.getSelectedIndex() == 1) {
@@ -333,9 +335,9 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 			int respuesta = javax.swing.JOptionPane.showConfirmDialog(this,
 					"¿Deseas eliminar al cliente con ID " + idSeleccionado + "?", "Confirmar eliminación",
-					javax.swing.JOptionPane.YES_NO_OPTION); // primero pregunta si está seguro de querer eliminarlo
+					javax.swing.JOptionPane.YES_NO_OPTION);
 
-			if (respuesta == javax.swing.JOptionPane.YES_OPTION) { // si la respuesta es sí
+			if (respuesta == javax.swing.JOptionPane.YES_OPTION) {
 				try {
 					ClienteDAO.Elimina(idSeleccionado);
 					Mensajes.mostrarInfo(this, "Cliente eliminado correctamente.");
