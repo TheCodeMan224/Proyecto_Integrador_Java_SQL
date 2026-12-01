@@ -17,6 +17,7 @@ public class JTextFieldNumerico extends JTextField{
 
 	//parametro serializable
 	private static final long serialVersionUID = 1L;
+	private static final int MAX_DECIMALES = 2;
 	
 	private int tamanio;//limite maximo de caracteres 
 	private boolean permitirDecimales;//indica si se permiten numeros decimales
@@ -138,8 +139,8 @@ public class JTextFieldNumerico extends JTextField{
 			//regresa el borde a su color normal
 			resetVisualState();
 		}else {
-			//convierte el numero decimal a texto y lo muestra en el campo
-			setText(String.valueOf(valor));
+			//convierte el numero decimal a texto con 2 decimales y lo muestra en el campo
+			setText(String.format(java.util.Locale.US, "%.2f", valor));
 			//marca el campo como valido
 			markAsValid();
 		}
@@ -157,6 +158,10 @@ public class JTextFieldNumerico extends JTextField{
 		try {
 			//comprueba que el texto sea un numero valido segun si acepta decimales o no
 			if(permitirDecimales) {
+				if (texto.equals(".") || !texto.matches("\\d+(\\.\\d{1,2})?")) {
+					markAsInvalid();
+					return false;
+				}
 				Double.parseDouble(texto);
 			}else {
 				Integer.parseInt(texto);
@@ -216,64 +221,66 @@ public class JTextFieldNumerico extends JTextField{
 			if(text == null) {
 				text = "";
 			}
-			String actual = fb.getDocument().getText(0, fb.getDocument().getLength());
-			String sinReemplazo = actual.substring(0, offset) + actual.substring(offset + length);
-			boolean yaTienePunto = permitirDecimales && sinReemplazo.indexOf('.') >= 0;
 
-			//usa el metodo limpiarTexto al texto nuevo
-			String limpio = limpiarTexto(text, yaTienePunto);
-			//si se intento escribir o pegar algo no numerico, avisa y no refleja nada
-			if(!text.isEmpty() && limpio.isEmpty()) {
+			String actual = fb.getDocument().getText(0, fb.getDocument().getLength());
+			String antes = actual.substring(0, offset);
+			String despues = actual.substring(offset + length);
+
+			//filtra caracteres permitidos en el texto entrante
+			StringBuilder filtrado = new StringBuilder();
+			boolean tienePuntoEnBase = permitirDecimales && (antes + despues).indexOf('.') >= 0;
+			boolean puntoAgregadoAqui = false;
+
+			for (int i = 0; i < text.length(); i++) {
+				char c = text.charAt(i);
+				if (permitirDecimales && c == ',') {
+					c = '.';
+				}
+				if (Character.isDigit(c)) {
+					filtrado.append(c);
+				} else if (permitirDecimales && c == '.' && !tienePuntoEnBase && !puntoAgregadoAqui) {
+					filtrado.append(c);
+					puntoAgregadoAqui = true;
+				}
+			}
+
+			String nuevoTexto = filtrado.toString();
+			//si se intento escribir o pegar algo no valido, avisa y no refleja nada
+			if (!text.isEmpty() && nuevoTexto.isEmpty()) {
 				Toolkit.getDefaultToolkit().beep();
 				return;
 			}
-			int longitudActual = fb.getDocument().getLength();
-			int espacioDisponible = tamanio - (longitudActual - length);
-			if(espacioDisponible <= 0 && !limpio.isEmpty()) {
+
+			String candidato = antes + nuevoTexto + despues;
+
+			//si supera el tamaño maximo, recorta lo que quepa
+			if (candidato.length() > tamanio) {
+				int maxParaInsertar = tamanio - (antes.length() + despues.length());
+				if (maxParaInsertar <= 0) {
+					Toolkit.getDefaultToolkit().beep();
+					return;
+				}
+				nuevoTexto = nuevoTexto.substring(0, Math.min(nuevoTexto.length(), maxParaInsertar));
+				candidato = antes + nuevoTexto + despues;
 				Toolkit.getDefaultToolkit().beep();
-				return;
 			}
-			if(limpio.length() > espacioDisponible) {
-				Toolkit.getDefaultToolkit().beep();
-				limpio = limpio.substring(0, Math.max(0, espacioDisponible));
-			} else if(limpio.length() < text.length()) {
-				Toolkit.getDefaultToolkit().beep();
+
+			//si permiten decimales, bloquea cualquier resultado con mas de 2 decimales
+			if (permitirDecimales && !candidato.isEmpty() && !candidato.equals(".")) {
+				if (!candidato.matches("\\d+(\\.\\d{0," + MAX_DECIMALES + "})?")) {
+					Toolkit.getDefaultToolkit().beep();
+					return;
+				}
 			}
+
 			//escribe el texto limpio en el documento
-			super.replace(fb, offset, length, limpio, attrs);
+			super.replace(fb, offset, length, nuevoTexto, attrs);
 		}
 		
 		//se eejcuta al borrar texto del documento
 		@Override
 		public void remove(FilterBypass fb, int offset, int length) throws BadLocationException {
 			super.remove(fb, offset, length);
-		}
-		
-		//conserva digitos númericos (y un punto si permitirDecimales esta activo) y corta si supera el tamaño
-		private String limpiarTexto(String texto, boolean yaTienePunto) {
-		    //usamos el StringBuilder para ir creando el texto limpio
-			StringBuilder sb = new StringBuilder();
-			boolean puntoUsado = yaTienePunto;
-			//recorre todo el texto
-			for(int i=0; i<texto.length(); i++) {
-				char c = texto.charAt(i);
-				if(permitirDecimales && c == ',') {
-					c = '.';
-				}
-				//revisa que el caracter sea un digito, si lo es, lo agrega al StringBuilder(sb)
-				if(Character.isDigit(c)) {
-					sb.append(c);
-				} else if(permitirDecimales && c == '.' && !puntoUsado) {
-					sb.append(c);
-					puntoUsado = true;
-				}
-			}
-			//si lo que guardamos supera el limite, lo recorta al tamanio, si no, lo deja como esta
-			if(sb.length()>tamanio) {
-				sb.setLength(tamanio);
-			}
-			//convierte el StringBuilder a string y lo devuelve
-			return sb.toString();
 		}
 	}
 
