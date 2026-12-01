@@ -30,7 +30,7 @@ public class TipoDAO extends ConexionBD {
 		return reg;
 	}
 
-	public static ArrayList<Tipo> ConsultarTodos() throws Exception {
+	public static ArrayList<Tipo> consultarTipos() throws Exception {
 		ArrayList<Tipo> lista = new ArrayList<>();
 		Connection con = Conectar();
 

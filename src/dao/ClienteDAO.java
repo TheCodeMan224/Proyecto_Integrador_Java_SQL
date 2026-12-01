@@ -16,7 +16,7 @@ public class ClienteDAO extends ConexionBD {
 	// para usar el método
 
 	// Método para consultar en la base de datos en la tabla Clientes
-	public static Cliente Consultar(int cliid) throws Exception {
+	public static Cliente buscar(int cliid) throws Exception {
 		if (!Validaciones.esEnteroPositivo(String.valueOf(cliid))) {
 			throw new Exception("El ID del cliente debe ser un número entero positivo.");
 		}
@@ -47,7 +47,7 @@ public class ClienteDAO extends ConexionBD {
 	}
 
 	// Método para eliminar un registro en la base de datos en la tabla Clientes
-	public static void Elimina(int cliid) throws Exception {
+	public static void Eliminar(int cliid) throws Exception {
 		if (!Validaciones.esEnteroPositivo(String.valueOf(cliid))) {
 			throw new Exception("El ID del cliente a eliminar debe ser un número entero positivo.");
 		}
@@ -64,7 +64,7 @@ public class ClienteDAO extends ConexionBD {
 	}
 
 	// Método para guardar un registro en la base de datos en la tabla Clientes
-	public static int Guardar(Cliente reg) throws Exception {
+	public static int guardar(Cliente reg) throws Exception {
 		if (reg == null) {
 			throw new Exception("No se recibieron datos del cliente para guardar.");
 		}
@@ -114,7 +114,7 @@ public class ClienteDAO extends ConexionBD {
 	}
 
 	// Método para consulta general con filtros por texto y combos
-	public static ArrayList<Cliente> ConsultarGeneral(String nombre, String apellidos, String sexo, int tipid)
+	public static ArrayList<Cliente> consultar(String nombre, String apellidos, String sexo, int tipid)
 			throws Exception {
 		boolean filtrarSexo = !Validaciones.esVacio(sexo) && !sexo.trim().equalsIgnoreCase("TODOS");
 		if (filtrarSexo && !Validaciones.esSexoValido(sexo)) {
