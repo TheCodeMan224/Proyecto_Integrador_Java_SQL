@@ -9,6 +9,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -62,6 +63,10 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		setSize(960, 640);
 		setMinimumSize(new Dimension(840, 560));
 		setLocationRelativeTo(null);
+		URL urlIcono = getClass().getResource("/recursos/icono_p.png");
+		if (urlIcono != null) {
+		    setIconImage(new ImageIcon(urlIcono).getImage());
+		}
 
 		initComponents();
 		refrescar();
