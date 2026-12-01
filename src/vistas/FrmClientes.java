@@ -175,8 +175,10 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		tblClientes.clearSelection();
 		txtId.setValor(null);
 		txtNombre.setText("");
+		txtNombre.resetVisualState(); 
 		txtApellidos.setText("");
-		txtLimite.setValor(null); //SE CAMBIÓ A SETVALOR(NULL)
+		txtApellidos.resetVisualState(); 
+		txtLimite.setValor(null); 
 		cmbSexo.setSelectedIndex(0);
 
 		if (cmbTipo.getItemCount() > 0) {

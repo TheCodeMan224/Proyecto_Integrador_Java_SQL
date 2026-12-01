@@ -140,7 +140,7 @@ public class JTextFieldValidado extends JTextField{
 	}
 	
 	//regresa el borde a su color normal
-	private void resetVisualState() {
+	public void resetVisualState() {
 		this.isValidCampo= false;
 		this.setBorder(BorderFactory.createLineBorder(defaultBorderColor, 1));
 	}
