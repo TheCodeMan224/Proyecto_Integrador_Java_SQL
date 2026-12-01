@@ -1,8 +1,10 @@
 package componentes;
 
 import java.awt.Color;
+import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.util.Locale;
 
 import javax.swing.BorderFactory;
 import javax.swing.JTextField;
@@ -20,6 +22,7 @@ public class JTextFieldValidado extends JTextField{
 	private int tamanio; //gaurda el maximo de caracteres permitidos en el campo
 	private boolean mayusculas;//identifica si el texto debe convertirse automaticamente a mayuscula
 	private boolean obligatorio;//para indicar si el campo no puede quedarse vacío
+	private boolean soloLetras;//indica si solo se permiten letras y espacios
 	public boolean isValidCampo;//guarda el resultado de la ultima validación
 	private final Color defaultBorderColor;//guarda el color de original del campo antes de cambarlo a verde si es valdo o rojo si es invalido
 	
@@ -68,6 +71,16 @@ public class JTextFieldValidado extends JTextField{
 	//lo usamos para cambiar si el campo es obligatorio o no
 	public void setObligatorio(boolean obligatorio) {
 		this.obligatorio = obligatorio;
+	}
+
+	//devuelve si solo se permiten letras y espacios
+	public boolean isSoloLetras() {
+		return soloLetras;
+	}
+
+	//activa o desactiva permitir solo letras y espacios
+	public void setSoloLetras(boolean soloLetras) {
+		this.soloLetras = soloLetras;
 	}
 
 	//lo usamos para saber si el campo pasó la validación
@@ -142,49 +155,60 @@ public class JTextFieldValidado extends JTextField{
 			if(string==null) {
 				return;
 			}
-			//obtiene el texto actual que hay en el documento
-			String textoActual = fb.getDocument().getText(0, fb.getDocument().getLength());
-			//arma como quedaria el texto metiendo string en la posiscion offset
-			String nuevoTexto = textoActual.substring(0, offset)+ string + textoActual.substring(offset);
-			//usa el metodo limpiarTexto al nuevoTexto
-			String limpio =limpiarTexto(nuevoTexto);
-			//escribe el texto limpio en el documento
-			fb.replace(0, fb.getDocument().getLength(), limpio, attr);
+			//usa el metodo replace para unificar el filtrado
+			replace(fb, offset, 0, string, attr);
 		}
 		
 		//se ejecuta cuando se reeemplaza texto
 		@Override
 		public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
 				throws BadLocationException {
-			//lee el texto actual que hay en el documento
-			String textoActual = fb.getDocument().getText(0, fb.getDocument().getLength());
-			//con esto se arma el nuevo texto, antes del offset + el texto nuevo + despues de offset + length
-			String nuevoTexto = textoActual.substring(0, offset)
-					+ (text == null? "" : text)
-					+ textoActual.substring(offset + length);
-			//usa el metodo limpiarTexto al nuevoTexto
-			String limpio = limpiarTexto(nuevoTexto);
+			if(text == null) {
+				text = "";
+			}
+			//usa el metodo limpiarTexto al texto nuevo
+			String limpio = limpiarTexto(text);
+			//si soloLetras esta activo y todo eran caracteres no permitidos, avisa y no refleja nada
+			if(soloLetras && !text.isEmpty() && limpio.isEmpty()) {
+				Toolkit.getDefaultToolkit().beep();
+				return;
+			}
+			int longitudActual = fb.getDocument().getLength();
+			int espacioDisponible = tamanio - (longitudActual - length);
+			if(espacioDisponible <= 0 && !limpio.isEmpty()) {
+				Toolkit.getDefaultToolkit().beep();
+				return;
+			}
+			if(limpio.length() > espacioDisponible) {
+				Toolkit.getDefaultToolkit().beep();
+				limpio = limpio.substring(0, Math.max(0, espacioDisponible));
+			} else if(soloLetras && limpio.length() < text.length()) {
+				Toolkit.getDefaultToolkit().beep();
+			}
 			//escribe el texto limpio en el documento
-			fb.replace(0, fb.getDocument().getLength(), limpio, attrs);
+			super.replace(fb, offset, length, limpio, attrs);
 		}
 		
 		//se ejecuta cuando se borra texto
 		@Override
 		public void remove(FilterBypass fb, int offset, int length) throws BadLocationException {
-			//lee el texto actual que hay en el documento antes de borrar
-			String textoActual = fb.getDocument().getText(0, fb.getDocument().getLength());
-			//quita el pedazo que va desde offset hasta offset + length y junta lo demas 
-			String nuevoTexto = textoActual.substring(0, offset)
-					+ textoActual.substring(offset + length);
-			//usa el metodo limpiarTexto al nuevoTexto despues de borrar
-			String limpio = limpiarTexto(nuevoTexto);
-			//escribe el texto limpio en el documento
-			fb.replace(0, fb.getDocument().getLength(), limpio, null);
+			super.remove(fb, offset, length);
 		}
 		//ajusta el texto segun el formato de mayusculas y el tamaño maximo permitido
 		private String limpiarTexto(String texto) {
 			//si mayisculas esta activo, pasa el texto a mayusculas, si no lo deja igual
-			String resultado = mayusculas? texto.toUpperCase() : texto;
+			String resultado = mayusculas? texto.toUpperCase(Locale.ROOT) : texto;
+			//si soloLetras esta activo, deja solo letras y espacios
+			if(soloLetras) {
+				StringBuilder sb = new StringBuilder();
+				for(int i = 0; i < resultado.length(); i++) {
+					char c = resultado.charAt(i);
+					if(Character.isLetter(c) || Character.isSpaceChar(c)) {
+						sb.append(c);
+					}
+				}
+				resultado = sb.toString();
+			}
 			//revisar que la longitud del texto no supere el limite permitido
 			if(resultado.length() > tamanio) {
 				//si el texto se llega a pasar lo corta para dejarlo hasta el máximo permitido

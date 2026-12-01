@@ -1,6 +1,7 @@
 package componentes;
 
 import java.awt.Color;
+import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 
@@ -12,14 +13,13 @@ import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
 
-
-
 public class JTextFieldNumerico extends JTextField{
 
 	//parametro serializable
 	private static final long serialVersionUID = 1L;
 	
 	private int tamanio;//limite maximo de caracteres 
+	private boolean permitirDecimales;//indica si se permiten numeros decimales
 	private boolean isValidNumero;//indica si el valor actual es valido
 	private final Color defaultBorderColor;//Color original del borde del campo
 	
@@ -50,6 +50,16 @@ public class JTextFieldNumerico extends JTextField{
 	//cambia el limite maximo de caracteres
 	public void setTamanio(int tamanio) {
 		this.tamanio = tamanio;
+	}
+
+	//devuelve si se permiten numeros decimales
+	public boolean isPermitirDecimales() {
+		return permitirDecimales;
+	}
+
+	//activa o desactiva permitir decimales
+	public void setPermitirDecimales(boolean permitirDecimales) {
+		this.permitirDecimales = permitirDecimales;
 	}
 	
 	public void initCustomBehavior() {
@@ -104,6 +114,36 @@ public class JTextFieldNumerico extends JTextField{
 			markAsValid();
 		}
 	}
+
+	public Double getValorDecimal() {
+		//quitamos los espacios en blanco al inicio y al final
+		String texto = getText().trim();
+		//si esta vacio o es solo un punto regresa null
+		if(texto.isEmpty() || texto.equals(".")) {
+			return null;
+		}
+		try {
+			//convierte el texto a numero decimal
+			return Double.valueOf(texto);
+		}catch(NumberFormatException e) {
+			//si no se puede convertir regresa null
+			return null;
+		}
+	}
+
+	public void setValorDecimal(Double valor) {
+		//si el valor no tiene datos, deja vacio el cuadro de texto desde el codigo
+		if(valor == null) {
+			setText("");
+			//regresa el borde a su color normal
+			resetVisualState();
+		}else {
+			//convierte el numero decimal a texto y lo muestra en el campo
+			setText(String.valueOf(valor));
+			//marca el campo como valido
+			markAsValid();
+		}
+	}
 	
 	public boolean validateCurrentNumero() {
 		//obtiene el texto sin espacios al inicio y al fin
@@ -115,8 +155,12 @@ public class JTextFieldNumerico extends JTextField{
 			return true;
 		}
 		try {
-			//comprueba que el texto sea un entero valido
-			Integer.parseInt(texto);
+			//comprueba que el texto sea un numero valido segun si acepta decimales o no
+			if(permitirDecimales) {
+				Double.parseDouble(texto);
+			}else {
+				Integer.parseInt(texto);
+			}
 			//lo marca como valido
 			markAsValid();
 			return true;
@@ -157,59 +201,71 @@ public class JTextFieldNumerico extends JTextField{
 		public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr)
 				throws BadLocationException {
 			//si no hay texto nuevo no hace nada
-			if(string == null) {
+			if(string == null || string.isEmpty()) {
 				return;
 			}
-			//obtiene el texto actual que hay en el documento
-			String textoActual = fb.getDocument().getText(0, fb.getDocument().getLength());
-			//arma como quedaria el texto metiendo string en la posiscion offset
-			String nuevoTexto = textoActual.substring(0, offset)+ string + textoActual.substring(offset);
-			//usa el metodo limpiarTexto al nuevoTexto
-			String limpio =limpiarTexto(nuevoTexto);
-			//escribe el texto limpio en el documento
-			fb.replace(0, fb.getDocument().getLength(), limpio, attr);
+			//usa el metodo replace para unificar el filtrado
+			replace(fb, offset, 0, string, attr);
 		}
 		
 		//se ejecuta al reemplazar texto o escribir sobre una selección
 		@Override
 		public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
 				throws BadLocationException {
-			//lee el texto actual que hay en el documento
-			String textoActual = fb.getDocument().getText(0, fb.getDocument().getLength());
-			//con esto se arma el nuevo texto, antes del offset + el texto nuevo + despues de offset + length
-			String nuevoTexto = textoActual.substring(0, offset)
-					+ (text == null? "" : text)
-					+ textoActual.substring(offset + length);
-			//usa el metodo limpiarTexto al nuevoTexto
-			String limpio = limpiarTexto(nuevoTexto);
+			//si no hay texto nuevo no hace nada
+			if(text == null) {
+				text = "";
+			}
+			String actual = fb.getDocument().getText(0, fb.getDocument().getLength());
+			String sinReemplazo = actual.substring(0, offset) + actual.substring(offset + length);
+			boolean yaTienePunto = permitirDecimales && sinReemplazo.indexOf('.') >= 0;
+
+			//usa el metodo limpiarTexto al texto nuevo
+			String limpio = limpiarTexto(text, yaTienePunto);
+			//si se intento escribir o pegar algo no numerico, avisa y no refleja nada
+			if(!text.isEmpty() && limpio.isEmpty()) {
+				Toolkit.getDefaultToolkit().beep();
+				return;
+			}
+			int longitudActual = fb.getDocument().getLength();
+			int espacioDisponible = tamanio - (longitudActual - length);
+			if(espacioDisponible <= 0 && !limpio.isEmpty()) {
+				Toolkit.getDefaultToolkit().beep();
+				return;
+			}
+			if(limpio.length() > espacioDisponible) {
+				Toolkit.getDefaultToolkit().beep();
+				limpio = limpio.substring(0, Math.max(0, espacioDisponible));
+			} else if(limpio.length() < text.length()) {
+				Toolkit.getDefaultToolkit().beep();
+			}
 			//escribe el texto limpio en el documento
-			fb.replace(0, fb.getDocument().getLength(), limpio, attrs);
+			super.replace(fb, offset, length, limpio, attrs);
 		}
 		
 		//se eejcuta al borrar texto del documento
 		@Override
 		public void remove(FilterBypass fb, int offset, int length) throws BadLocationException {
-			//lee el texto actual que hay en el documento antes de borrar
-			String textoActual = fb.getDocument().getText(0, fb.getDocument().getLength());
-			//quita el pedazo que va desde offset hasta offset + length y junta lo demas 
-			String nuevoTexto = textoActual.substring(0, offset)
-					+ textoActual.substring(offset + length);
-			//usa el metodo limpiarTexto al nuevoTexto despues de borrar
-			String limpio = limpiarTexto(nuevoTexto);
-			//escribe el texto limpio en el documento
-			fb.replace(0, fb.getDocument().getLength(), limpio, null);
+			super.remove(fb, offset, length);
 		}
 		
-		//conserva solo digitos númericos y corta si supera el tamaño
-		private String limpiarTexto(String texto) {
+		//conserva digitos númericos (y un punto si permitirDecimales esta activo) y corta si supera el tamaño
+		private String limpiarTexto(String texto, boolean yaTienePunto) {
 		    //usamos el StringBuilder para ir creando el texto limpio
 			StringBuilder sb = new StringBuilder();
+			boolean puntoUsado = yaTienePunto;
 			//recorre todo el texto
 			for(int i=0; i<texto.length(); i++) {
 				char c = texto.charAt(i);
+				if(permitirDecimales && c == ',') {
+					c = '.';
+				}
 				//revisa que el caracter sea un digito, si lo es, lo agrega al StringBuilder(sb)
 				if(Character.isDigit(c)) {
 					sb.append(c);
+				} else if(permitirDecimales && c == '.' && !puntoUsado) {
+					sb.append(c);
+					puntoUsado = true;
 				}
 			}
 			//si lo que guardamos supera el limite, lo recorta al tamanio, si no, lo deja como esta
