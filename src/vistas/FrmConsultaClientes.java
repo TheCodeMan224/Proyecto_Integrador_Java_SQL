@@ -7,9 +7,11 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.net.URL;
 import java.util.Locale;
 
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -48,6 +50,10 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 		setSize(940, 600);
 		setMinimumSize(new Dimension(820, 520));
 		setLocationRelativeTo(null);
+		URL urlIcono = getClass().getResource("/recursos/icono_p.png");
+		if (urlIcono != null) {
+		    setIconImage(new ImageIcon(urlIcono).getImage());
+		}
 
 		initComponents();
 		prepararComboTipos();

@@ -8,9 +8,11 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.net.URL;
 import java.sql.Connection;
 
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -39,6 +41,10 @@ public class FrmLogin extends JFrame implements ActionListener {
 		setSize(460, 360);
 		setMinimumSize(new Dimension(420, 330));
 		setLocationRelativeTo(null);
+		URL urlIcono = getClass().getResource("/recursos/icono_p.png");
+		if (urlIcono != null) {
+		    setIconImage(new ImageIcon(urlIcono).getImage());
+		}
 
 		initComponents();
 		getRootPane().setDefaultButton(btnConectar);
