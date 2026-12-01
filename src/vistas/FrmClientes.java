@@ -68,9 +68,9 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		    setIconImage(new ImageIcon(urlIcono).getImage());
 		}
 
-		initComponents();
-		refrescar();
-		estadoInicial();
+		initComponents(); // construye la interfaz
+		refrescar(); // carga los clientes en la tabla
+		estadoInicial(); // deja la pantalla lista para capturar o buscar
 	}
 
 	private void initComponents() {
@@ -109,20 +109,21 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtId.addKeyListener(this);
 
 		txtNombre = new JTextFieldValidado(50);
-		txtNombre.setObligatorio(true);
-		txtNombre.setMayusculas(true);   // se agregó
-		txtNombre.setSoloLetras(true);  //se agregó
+		txtNombre.setObligatorio(true);  // no se puede dejar vacío
+		txtNombre.setMayusculas(true); // convierte lo escrito a mayúsculas
+		txtNombre.setSoloLetras(true); // rechaza números y símbolos
 
 		txtApellidos = new JTextFieldValidado(50);
-		txtApellidos.setObligatorio(true);
-		txtApellidos.setMayusculas(true);  //se agregó
-		txtApellidos.setSoloLetras(true);  //se agregó
+		txtApellidos.setObligatorio(true);  // no se puede dejar vacío
+		txtApellidos.setMayusculas(true); // convierte lo escrito a mayúsculas
+		txtApellidos.setSoloLetras(true); // rechaza números y símbolos
 
 		cmbSexo = new JComboBox<>(new String[] { "Selecciona…", "Femenino", "Masculino" });
 		txtLimite = new JTextFieldNumerico(12); //SE CAMBIÓ-SE CREÓ COMO JTEXTFIELDNUMERICO
 		txtLimite.setPermitirDecimales(true);
 		cmbTipo = new ComboTipoCliente();
 
+		// formulario en cuadrícula de 2 filas x 3 columnas
 		jpCampos = new JPanel(new GridLayout(2, 3, 14, 10));
 		jpCampos.setBorder(new EmptyBorder(6, 10, 4, 10));
 		jpCampos.add(crearCampo("ID Cliente:", txtId));
@@ -147,6 +148,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		jpListado = new JPanel(new BorderLayout());
 		jpListado.setBorder(BorderFactory.createTitledBorder("Clientes registrados"));
 
+		// el modelo no permite editar celdas: la tabla es solo de consulta
 		modelo = new DefaultTableModel(
 				new Object[] { "ID", "Nombre", "Apellidos", "Sexo", "Límite de crédito", "Tipo de cliente" }, 0) {
 			private static final long serialVersionUID = 1L;
@@ -177,13 +179,14 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		return jpCampo;
 	}
 
+	// borra todos los campos y quita la selección de la tabla
 	public void limpia() {
 		idSeleccionado = -1;
 		tblClientes.clearSelection();
 		txtId.setValor(null);
 		txtNombre.setText("");
 		txtApellidos.setText("");
-		txtLimite.setValor(null); //SE CAMBIÓ A SETVALOR(NULL)
+		txtLimite.setValor(null);
 		cmbSexo.setSelectedIndex(0);
 
 		if (cmbTipo.getItemCount() > 0) {
@@ -191,6 +194,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 	}
 
+	// pantalla inicial: campos bloqueados, solo se puede buscar o crear un cliente nuevo
 	public void estadoInicial() {
 		limpia();
 		txtId.setEnabled(true);
@@ -206,6 +210,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtId.requestFocus();
 	}
 
+	// habilita los campos para capturar o modificar
 	public void activaFormulario() {
 		txtNombre.setEnabled(true);
 		txtApellidos.setEnabled(true);
@@ -214,6 +219,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		cmbTipo.setEnabled(true);
 	}
 
+	// bloquea los campos para evitar capturar sin pulsar Nuevo o Buscar
 	public void soloLectura() {
 		txtNombre.setEnabled(false);
 		txtApellidos.setEnabled(false);
