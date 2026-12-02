@@ -42,7 +42,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 	private JTextFieldNumerico txtId;
 	private JTextFieldValidado txtNombre, txtApellidos;
-	private JTextFieldNumerico txtLimite; //SE CAMBIÓ JTEXTFIELDNUMERICO
+	private JTextFieldNumerico txtLimite;
 	private JComboBox<String> cmbSexo;
 	private ComboTipoCliente cmbTipo;
 	private PanelBotonesCRUD pnlBotones;
@@ -119,7 +119,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtApellidos.setSoloLetras(true); // rechaza números y símbolos
 
 		cmbSexo = new JComboBox<>(new String[] { "Selecciona…", "Femenino", "Masculino" });
-		txtLimite = new JTextFieldNumerico(12); //SE CAMBIÓ-SE CREÓ COMO JTEXTFIELDNUMERICO
+		txtLimite = new JTextFieldNumerico(12);
 		txtLimite.setPermitirDecimales(true);
 		cmbTipo = new ComboTipoCliente();
 
@@ -236,7 +236,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtNombre.setText(cliente.getClinombre());
 		txtApellidos.setText(cliente.getCliApellidos());
 		cmbSexo.setSelectedItem(sexoNombre(cliente.getCliSexo()));
-		txtLimite.setValorDecimal(cliente.getCliLimiteCredito()); //SE CAMBIÓ
+		txtLimite.setValorDecimal(cliente.getCliLimiteCredito());
 
 		for (int i = 0; i < cmbTipo.getItemCount(); i++) {
 			if (cmbTipo.getItemAt(i).getTipid() == cliente.getTipid()) {
@@ -313,7 +313,6 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 		if (e.getSource() == pnlBotones.getBtnGuardar()) {
 			try {
-				//SE CAMBIÓ
 				Double limiteValor = txtLimite.getValorDecimal();
 				if (limiteValor == null || limiteValor < 0) {
 				    throw new Exception("El límite de crédito debe ser un número válido mayor o igual a 0.");
@@ -334,8 +333,14 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 				Cliente cliente = new Cliente(idSeleccionado < 0 ? 0 : idSeleccionado, txtNombre.getText(),
 						txtApellidos.getText(), sexo, cantidad, tipid, tipnombre);
 
-				int idGenerado = ClienteDAO.guardar(cliente);
-				Mensajes.mostrarInfo(this, "Cliente guardado correctamente con ID: " + idGenerado);
+				if (cliente.getCliid() == 0) {
+					int idGenerado = ClienteDAO.guardar(cliente);
+					Mensajes.mostrarInfo(this, "Cliente guardado correctamente con ID: " + idGenerado);
+				} else {
+					ClienteDAO.actualizar(cliente);
+					Mensajes.mostrarInfo(this, "Cliente actualizado correctamente.");
+				}
+
 				refrescar();
 				estadoInicial();
 			} catch (Exception ex) {
@@ -354,7 +359,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 			if (respuesta == javax.swing.JOptionPane.YES_OPTION) {
 				try {
-					ClienteDAO.Eliminar(idSeleccionado);
+					ClienteDAO.eliminar(idSeleccionado);
 					Mensajes.mostrarInfo(this, "Cliente eliminado correctamente.");
 					refrescar();
 					estadoInicial();
