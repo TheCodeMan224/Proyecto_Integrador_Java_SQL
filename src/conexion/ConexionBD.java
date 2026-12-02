@@ -6,12 +6,10 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class ConexionBD {
-	private static String servidor = "localhost";
-	private static String baseDatos = "Envios";
-	private static String usuario = "";
-	private static String password = "";
+	private static String servidor = "",baseDatos = "",usuario = "",password = "";
 
 	public static Connection Conectar(String srv, String bd, String usr, String pass) throws SQLException {
+		//datos de conexion
 		servidor = srv;
 		baseDatos = bd;
 		usuario = usr;
@@ -26,12 +24,13 @@ public class ConexionBD {
 		}
 		return con;
 	}
-
+	//Abre la conexión con los datos recibidos y guardados
 	public static Connection Conectar() throws SQLException {
 		String urlSQL = "jdbc:sqlserver://" + servidor + ":1433;databaseName=" + baseDatos + ";encrypt=false";
 		return DriverManager.getConnection(urlSQL, usuario, password);
 	}
 
+	//Se comprueba que el usuario que inicia sesión tiene los permisos necesarios para usar el programa
 	public static void validarPermisos(Connection con) throws SQLException {
 		String sql = "BEGIN TRAN "
 				+ "SELECT * FROM Clientes WHERE 1 = 0 "
@@ -48,6 +47,7 @@ public class ConexionBD {
 		st.close();
 	}
 
+	//Ciere de la conexión
 	public static void cerrar(Connection con) throws SQLException {
 		if (con != null) {
 			con.close();
