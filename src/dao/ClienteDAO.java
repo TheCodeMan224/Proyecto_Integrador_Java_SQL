@@ -11,6 +11,9 @@ import conexion.ConexionBD;
 import entidades.Cliente;
 import utilerias.Validaciones;
 
+//Clase que se encarga de todo el acceso a datos de la tabla Clientes.
+//Extiende de ConexionBD para usar Conectar() directamente.
+//Las validaciones se hacen antes de conectarse a la base, así no se abre una conexión si los datos están mal.
 public class ClienteDAO extends ConexionBD {
 
 	// 1. Guardar un registro nuevo (ID debe ser 0)
