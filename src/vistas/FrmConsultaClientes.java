@@ -30,6 +30,8 @@ import entidades.Cliente;
 import entidades.Tipo;
 import utilerias.Mensajes;
 
+//Pantalla de consulta avanzada: filtros combinados (nombre, apellidos, tipo y sexo)
+//y los resultados en una JTable
 public class FrmConsultaClientes extends JFrame implements ActionListener {
 	private static final long serialVersionUID = 1L;
 
@@ -40,9 +42,11 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 	private JLabel lblTitulo;
 	private JPanel jpPrincipal, jpSuperior, jpCentro, jpFiltros, jpCampos, jpAcciones, jpResultados;
 
+	// Modelo y tabla donde se muestran los resultados
 	private DefaultTableModel modelo;
 	private JTable tblResultados;
 
+	// Constructor: configura la ventana
 	public FrmConsultaClientes() {
 		super("Envíos | Consulta de clientes");
 		setLocationRelativeTo(null);
@@ -52,14 +56,17 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 		setLocationRelativeTo(null);
 		URL urlIcono = getClass().getResource("/recursos/icono_p.png");
 		if (urlIcono != null) {
-		    setIconImage(new ImageIcon(urlIcono).getImage());
+			setIconImage(new ImageIcon(urlIcono).getImage());
 		}
 
+		// arma toda la pantalla
 		initComponents();
+		// agrega la opción "Todos" al combo de tipos
 		prepararComboTipos();
 		btnBuscar.doClick(); // Ejecuta la búsqueda general al abrir
 	}
 
+	// Crea y acomoda los componentes de la ventana
 	private void initComponents() {
 		jpPrincipal = new JPanel(new BorderLayout(10, 12));
 		jpPrincipal.setBorder(new EmptyBorder(14, 18, 14, 18));
@@ -112,6 +119,7 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 		jpResultados = new JPanel(new BorderLayout());
 		jpResultados.setBorder(BorderFactory.createTitledBorder("Resultados"));
 
+		// Encabezados de la tabla; las celdas no se pueden editar porque solo es consulta
 		modelo = new DefaultTableModel(
 				new Object[] { "ID", "Nombre", "Apellidos", "Sexo", "Límite de crédito", "Tipo de cliente" }, 0) {
 			private static final long serialVersionUID = 1L;
@@ -142,7 +150,8 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 	}
 
 	private void prepararComboTipos() {
-		// Si ComboTipoCliente ya traía un texto por defecto (ej. "Selecciona..."), lo quita primero
+		// Si ComboTipoCliente ya traía un texto por defecto (ej. "Selecciona..."), lo
+		// quita primero
 		if (cmbTipo.getItemCount() > 0 && cmbTipo.getItemAt(0).getTipid() <= 0) {
 			cmbTipo.removeItemAt(0);
 		}
@@ -154,12 +163,15 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 		cmbTipo.setSelectedIndex(0);
 	}
 
+	// Eventos de los botones de la pantalla
 	@Override
 	public void actionPerformed(ActionEvent e) {
+		// Volver: regresa a la pantalla de clientes
 		if (e.getSource() == btnVolver) {
 			new FrmClientes().setVisible(true);
 			dispose();
 		}
+		// Limpiar filtros: deja las cajas vacías y los combos en "Todos"
 		if (e.getSource() == btnLimpiar) {
 			txtNombre.setText("");
 			txtApellidos.setText("");
@@ -167,8 +179,9 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 			if (cmbTipo.getItemCount() > 0) {
 				cmbTipo.setSelectedIndex(0);
 			}
-			
+
 		}
+		// Buscar: manda los filtros al DAO y llena la tabla con el resultado
 		if (e.getSource() == btnBuscar) {
 			String sexoCodigo = "TODOS";
 			if (cmbSexo.getSelectedIndex() == 1) {
@@ -182,8 +195,8 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 
 			try {
 				modelo.setRowCount(0);
-				for (Cliente cliente : ClienteDAO.consultar(txtNombre.getText().trim(),
-						txtApellidos.getText().trim(), sexoCodigo, tipoId)) {
+				for (Cliente cliente : ClienteDAO.consultar(txtNombre.getText().trim(), txtApellidos.getText().trim(),
+						sexoCodigo, tipoId)) {
 					String sexoTexto = Character.toUpperCase(cliente.getCliSexo()) == 'F' ? "Femenino" : "Masculino";
 
 					modelo.addRow(new Object[] { cliente.getCliid(), cliente.getClinombre(), cliente.getCliApellidos(),

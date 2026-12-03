@@ -38,6 +38,8 @@ import entidades.Cliente;
 import entidades.Tipo;
 import utilerias.Mensajes;
 
+//Pantalla de captura de clientes: permite buscar, guardar, actualizar y eliminar,
+//y muestra los clientes en una tabla.
 public class FrmClientes extends JFrame implements ActionListener, KeyListener, ListSelectionListener {
 	private static final long serialVersionUID = 1L;
 
@@ -48,15 +50,18 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 	private ComboTipoCliente cmbTipo;
 	private PanelBotonesCRUD pnlBotones;
 
+	// Botones de navegación, título y paneles para ordenar la pantalla
 	private JButton btnVolver, btnConsulta;
 	private JLabel lblTitulo;
 	private JPanel jpPrincipal, jpSuperior, jpNavegacion, jpCentro, jpFormulario, jpCampos, jpListado;
 
+	// Modelo y tabla donde se muestran los clientes
 	private DefaultTableModel modelo;
 	private JTable tblClientes;
 	private final Map<Integer, Cliente> clientesPorId = new HashMap<>(); // guardamos clientes por ID para cargarlos rápido al dar clic en la tabla
 	private int idSeleccionado = -1; // -1 significa que no hay ninguno seleccionado
 
+	// Constructor: configura la ventana
 	public FrmClientes() {
 		super("Envíos | Clientes");
 		setLocationRelativeTo(null);

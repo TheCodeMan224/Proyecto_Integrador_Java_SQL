@@ -25,15 +25,20 @@ import javax.swing.border.EmptyBorder;
 import conexion.ConexionBD;
 import utilerias.Mensajes;
 
+//Ventana de inicio de sesión: pide los datos de conexión y, si son correctos,
+//abre la pantalla de clientes
 public class FrmLogin extends JFrame implements ActionListener {
 	private static final long serialVersionUID = 1L;
 
+	// Cajas de texto para los datos de conexión (la contraseña usa JPasswordField
+	// para ocultarla)
 	private JTextField txtServidor, txtBase, txtUsuario;
 	private JPasswordField txtContrasena;
 	private JButton btnConectar;
 	private JPanel jpPrincipal, jpCampos, jpBotones;
 	private JLabel lblTitulo;
 
+	// Constructor: configura la ventana
 	public FrmLogin() {
 		super("Envíos | Inicio de sesión");
 		setLocationRelativeTo(null);
@@ -43,13 +48,16 @@ public class FrmLogin extends JFrame implements ActionListener {
 		setLocationRelativeTo(null);
 		URL urlIcono = getClass().getResource("/recursos/icono_p.png");
 		if (urlIcono != null) {
-		    setIconImage(new ImageIcon(urlIcono).getImage());
+			setIconImage(new ImageIcon(urlIcono).getImage());
 		}
 
+		// arma toda la pantalla
 		initComponents();
+		// con Enter se presiona Conectar sin tener que hacer clic
 		getRootPane().setDefaultButton(btnConectar);
 	}
 
+	// Crea y acomoda los componentes de la ventana
 	private void initComponents() {
 		jpPrincipal = new JPanel(new BorderLayout(10, 12));
 		jpPrincipal.setBorder(new EmptyBorder(16, 20, 16, 20));
@@ -67,13 +75,13 @@ public class FrmLogin extends JFrame implements ActionListener {
 
 		txtServidor = new JTextField(18);
 		txtServidor.setToolTipText("Nombre o dirección del servidor");
-		
+
 		txtBase = new JTextField(18);
 		txtBase.setToolTipText("Nombre de la base de datos");
-		
+
 		txtUsuario = new JTextField(18);
 		txtUsuario.setToolTipText("Usuario de SQL Server");
-		
+
 		txtContrasena = new JPasswordField(18);
 		txtContrasena.setToolTipText("Contraseña de SQL Server");
 
@@ -81,7 +89,7 @@ public class FrmLogin extends JFrame implements ActionListener {
 		gbc.gridy = 0;
 		gbc.weightx = 0.0;
 		jpCampos.add(new JLabel("Servidor:"), gbc);
-		
+
 		gbc.gridx = 1;
 		gbc.weightx = 1.0;
 		jpCampos.add(txtServidor, gbc);
@@ -90,7 +98,7 @@ public class FrmLogin extends JFrame implements ActionListener {
 		gbc.gridy = 1;
 		gbc.weightx = 0.0;
 		jpCampos.add(new JLabel("Base de datos:"), gbc);
-		
+
 		gbc.gridx = 1;
 		gbc.weightx = 1.0;
 		jpCampos.add(txtBase, gbc);
@@ -99,7 +107,7 @@ public class FrmLogin extends JFrame implements ActionListener {
 		gbc.gridy = 2;
 		gbc.weightx = 0.0;
 		jpCampos.add(new JLabel("Usuario:"), gbc);
-		
+
 		gbc.gridx = 1;
 		gbc.weightx = 1.0;
 		jpCampos.add(txtUsuario, gbc);
@@ -108,13 +116,14 @@ public class FrmLogin extends JFrame implements ActionListener {
 		gbc.gridy = 3;
 		gbc.weightx = 0.0;
 		jpCampos.add(new JLabel("Contraseña:"), gbc);
-		
+
 		gbc.gridx = 1;
 		gbc.weightx = 1.0;
 		jpCampos.add(txtContrasena, gbc);
 
 		jpPrincipal.add(jpCampos, BorderLayout.CENTER);
 
+		// Panel del botón Conectar, centrado abajo
 		jpBotones = new JPanel();
 		btnConectar = new JButton("Conectar");
 		btnConectar.setFocusPainted(false);
