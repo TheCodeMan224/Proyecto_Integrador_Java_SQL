@@ -12,11 +12,11 @@ import entidades.Cliente;
 import utilerias.Validaciones;
 
 //Clase que se encarga de todo el acceso a datos de la tabla Clientes.
-//Extiende de ConexionBD para usar Conectar() directamente.
+
 //Las validaciones se hacen antes de conectarse a la base, así no se abre una conexión si los datos están mal.
 public class ClienteDAO extends ConexionBD {
 
-	// 1. Guardar un registro nuevo (ID debe ser 0)
+	// Guardar un registro nuevo (ID debe ser 0)
 	public static int guardar(Cliente reg) throws Exception {
 		if (reg == null) {
 			throw new Exception("No se recibieron datos del cliente para guardar.");
@@ -27,7 +27,7 @@ public class ClienteDAO extends ConexionBD {
 		return ejecutarMantenimiento(reg);
 	}
 
-	// 2. Buscar un cliente por ID
+	// Buscar un cliente por ID
 	public static Cliente buscar(int cliid) throws Exception {
 		if (!Validaciones.esEnteroPositivo(String.valueOf(cliid))) {
 			throw new Exception("El ID del cliente debe ser un número entero positivo.");
@@ -56,7 +56,7 @@ public class ClienteDAO extends ConexionBD {
 		return reg;
 	}
 
-	// 3. Actualizar un registro existente (ID debe ser entero positivo)
+	// Actualizar un registro existente (ID debe ser entero positivo)
 	public static int actualizar(Cliente reg) throws Exception {
 		if (reg == null) {
 			throw new Exception("No se recibieron datos del cliente para actualizar.");
@@ -67,7 +67,7 @@ public class ClienteDAO extends ConexionBD {
 		return ejecutarMantenimiento(reg);
 	}
 
-	// 4. Eliminar un registro en la tabla Clientes
+	// Eliminar un registro en la tabla Clientes
 	public static void eliminar(int cliid) throws Exception {
 		if (!Validaciones.esEnteroPositivo(String.valueOf(cliid))) {
 			throw new Exception("El ID del cliente a eliminar debe ser un número entero positivo.");
@@ -81,7 +81,7 @@ public class ClienteDAO extends ConexionBD {
 		}
 	}
 
-	// 5. Consulta general con filtros por texto y combos
+	// Consulta general con filtros por texto y combos
 	public static ArrayList<Cliente> consultar(String nombre, String apellidos, String sexo, int tipid)
 			throws Exception {
 		boolean filtrarSexo = !Validaciones.esVacio(sexo) && !sexo.trim().equalsIgnoreCase("TODOS");
