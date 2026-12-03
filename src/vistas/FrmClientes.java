@@ -26,6 +26,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
+
 import componentes.ComboTipoCliente;
 import componentes.JTextFieldNumerico;
 import componentes.JTextFieldValidado;
@@ -103,17 +104,21 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 		txtNombre = new JTextFieldValidado(50);
 		txtNombre.setObligatorio(true);
-		txtNombre.setMayusculas(true);   // se agregó
-		txtNombre.setSoloLetras(true);  //se agregó
+		txtNombre.setMayusculas(true); // se agregó
+		txtNombre.setSoloLetras(true); //se agregó
+		txtNombre.addKeyListener(this);
 
 		txtApellidos = new JTextFieldValidado(50);
 		txtApellidos.setObligatorio(true);
-		txtApellidos.setMayusculas(true);  //se agregó
-		txtApellidos.setSoloLetras(true);  //se agregó
+		txtApellidos.setMayusculas(true); //se agregó
+		txtApellidos.setSoloLetras(true); //se agregó
+		txtApellidos.addKeyListener(this);
 
 		cmbSexo = new JComboBox<>(new String[] { "Selecciona…", "Femenino", "Masculino" });
 		txtLimite = new JTextFieldNumerico(12); //SE CAMBIÓ-SE CREÓ COMO JTEXTFIELDNUMERICO
 		txtLimite.setPermitirDecimales(true);
+		txtLimite.setObligatorio(true);
+		txtLimite.addKeyListener(this);
 		cmbTipo = new ComboTipoCliente();
 
 		jpCampos = new JPanel(new GridLayout(2, 3, 14, 10));
@@ -175,10 +180,10 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		tblClientes.clearSelection();
 		txtId.setValor(null);
 		txtNombre.setText("");
-		txtNombre.resetVisualState(); 
+		txtNombre.resetVisualState();
 		txtApellidos.setText("");
-		txtApellidos.resetVisualState(); 
-		txtLimite.setValor(null); 
+		txtApellidos.resetVisualState();
+		txtLimite.setValor(null);
 		cmbSexo.setSelectedIndex(0);
 
 		if (cmbTipo.getItemCount() > 0) {
@@ -300,10 +305,17 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 		if (e.getSource() == pnlBotones.getBtnGuardar()) {
 			try {
+				boolean nombreOk = txtNombre.validarCampo(true);
+				boolean apellidosOk = txtApellidos.validarCampo(true);
+				boolean limiteOk = txtLimite.validarCampo(true);
+				if (!nombreOk || !apellidosOk || !limiteOk) {
+					throw new Exception("Revisa los campos obligatorios marcados en amarillo.");
+				}
+
 				//SE CAMBIÓ
 				Double limiteValor = txtLimite.getValorDecimal();
 				if (limiteValor == null || limiteValor < 0) {
-				    throw new Exception("El límite de crédito debe ser un número válido mayor o igual a 0.");
+					throw new Exception("El límite de crédito debe ser un número válido mayor o igual a 0.");
 				}
 				double cantidad = limiteValor;
 
@@ -388,8 +400,13 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 	@Override
 	public void keyPressed(KeyEvent e) {
-		if (e.getSource() == txtId && e.getKeyCode() == KeyEvent.VK_ENTER) {
-			pnlBotones.getBtnBuscar().doClick();
+		if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+			if (e.getSource() == txtId) {
+				pnlBotones.getBtnBuscar().doClick();
+			} else if ((e.getSource() == txtNombre || e.getSource() == txtApellidos || e.getSource() == txtLimite)
+					&& pnlBotones.getBtnGuardar().isEnabled()) {
+				pnlBotones.getBtnGuardar().doClick();
+			}
 		}
 	}
 
