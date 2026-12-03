@@ -9,11 +9,13 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -41,7 +43,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 	private JTextFieldNumerico txtId;
 	private JTextFieldValidado txtNombre, txtApellidos;
-	private JTextFieldNumerico txtLimite; //SE CAMBIÓ JTEXTFIELDNUMERICO
+	private JTextFieldNumerico txtLimite;
 	private JComboBox<String> cmbSexo;
 	private ComboTipoCliente cmbTipo;
 	private PanelBotonesCRUD pnlBotones;
@@ -52,19 +54,26 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 	private DefaultTableModel modelo;
 	private JTable tblClientes;
-	private final Map<Integer, Cliente> clientesPorId = new HashMap<>();
-	private int idSeleccionado = -1;
+	private final Map<Integer, Cliente> clientesPorId = new HashMap<>(); // guardamos clientes por ID para cargarlos rápido al dar clic en la tabla
+	private int idSeleccionado = -1; // -1 significa que no hay ninguno seleccionado
 
 	public FrmClientes() {
-		super("Envíos · Clientes");
+		super("Envíos | Clientes");
+		setLocationRelativeTo(null);
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setSize(960, 640);
 		setMinimumSize(new Dimension(840, 560));
 		setLocationRelativeTo(null);
 
-		initComponents();
-		refrescar();
-		estadoInicial();
+		// Ponemos el ícono de la app si encuentra la imagen en recursos
+		URL urlIcono = getClass().getResource("/recursos/icono_p.png");
+		if (urlIcono != null) {
+			setIconImage(new ImageIcon(urlIcono).getImage());
+		}
+
+		initComponents(); // arma toda la pantalla
+		refrescar(); // llena la tabla con lo que hay en la BD
+		estadoInicial(); // bloquea campos y deja listo para buscar o dar de alta
 	}
 
 	private void initComponents() {
@@ -72,7 +81,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		jpPrincipal.setBorder(new EmptyBorder(14, 18, 14, 18));
 		setContentPane(jpPrincipal);
 
-		// Barra superior
+		// Barra de arriba con título y botones para cambiar de ventana
 		jpSuperior = new JPanel(new BorderLayout());
 		lblTitulo = new JLabel("Administración de Clientes");
 		lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 20));
@@ -92,35 +101,42 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		jpSuperior.add(jpNavegacion, BorderLayout.EAST);
 		jpPrincipal.add(jpSuperior, BorderLayout.NORTH);
 
-		// Panel central (formulario + tabla)
+		// Parte central: arriba van las cajas y abajo la tabla
 		jpCentro = new JPanel(new BorderLayout(0, 12));
 
 		jpFormulario = new JPanel(new BorderLayout(0, 10));
 		jpFormulario.setBorder(BorderFactory.createTitledBorder("Datos del cliente"));
 
+		// Campo ID: numérico y con Enter dispara la búsqueda
 		txtId = new JTextFieldNumerico(10);
 		txtId.setToolTipText("Captura un ID y presiona Enter para buscar");
 		txtId.addKeyListener(this);
 
+		// Nombre obligatorio, en mayúsculas y solo letras
 		txtNombre = new JTextFieldValidado(50);
 		txtNombre.setObligatorio(true);
-		txtNombre.setMayusculas(true); // se agregó
-		txtNombre.setSoloLetras(true); //se agregó
-		txtNombre.addKeyListener(this);
+		txtNombre.setMayusculas(true);
+		txtNombre.setSoloLetras(true);
+		txtNombre.addKeyListener(this); // con Enter guarda si el botón está activo
 
+		// Apellidos obligatorio, en mayúsculas y solo letras
 		txtApellidos = new JTextFieldValidado(50);
 		txtApellidos.setObligatorio(true);
-		txtApellidos.setMayusculas(true); //se agregó
-		txtApellidos.setSoloLetras(true); //se agregó
+		txtApellidos.setMayusculas(true);
+		txtApellidos.setSoloLetras(true);
 		txtApellidos.addKeyListener(this);
 
 		cmbSexo = new JComboBox<>(new String[] { "Selecciona…", "Femenino", "Masculino" });
-		txtLimite = new JTextFieldNumerico(12); //SE CAMBIÓ-SE CREÓ COMO JTEXTFIELDNUMERICO
+
+		// Límite de crédito numérico con decimales y obligatorio al guardar
+		txtLimite = new JTextFieldNumerico(12);
 		txtLimite.setPermitirDecimales(true);
 		txtLimite.setObligatorio(true);
 		txtLimite.addKeyListener(this);
+
 		cmbTipo = new ComboTipoCliente();
 
+		// Cuadrícula de 2x3 para acomodar los campos del cliente
 		jpCampos = new JPanel(new GridLayout(2, 3, 14, 10));
 		jpCampos.setBorder(new EmptyBorder(6, 10, 4, 10));
 		jpCampos.add(crearCampo("ID Cliente:", txtId));
@@ -131,6 +147,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		jpCampos.add(crearCampo("Tipo de cliente:", cmbTipo));
 		jpFormulario.add(jpCampos, BorderLayout.CENTER);
 
+		// Conectamos todos los botones del CRUD a este mismo frame
 		pnlBotones = new PanelBotonesCRUD();
 		pnlBotones.getBtnNuevo().addActionListener(this);
 		pnlBotones.getBtnGuardar().addActionListener(this);
@@ -141,7 +158,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 		jpCentro.add(jpFormulario, BorderLayout.NORTH);
 
-		// Tabla de registros
+		// Tabla de clientes (solo consulta, no se edita directo en la celda)
 		jpListado = new JPanel(new BorderLayout());
 		jpListado.setBorder(BorderFactory.createTitledBorder("Clientes registrados"));
 
@@ -167,6 +184,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		jpPrincipal.add(jpCentro, BorderLayout.CENTER);
 	}
 
+	// Junta etiqueta y caja de texto en un panelito para no repetir tanto código
 	private JPanel crearCampo(String etiqueta, JComponent componente) {
 		JPanel jpCampo = new JPanel(new BorderLayout(0, 4));
 		jpCampo.add(new JLabel(etiqueta), BorderLayout.NORTH);
@@ -175,6 +193,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		return jpCampo;
 	}
 
+	// Limpia cajas, quita bordes de colores y deselecciona la tabla
 	public void limpia() {
 		idSeleccionado = -1;
 		tblClientes.clearSelection();
@@ -186,11 +205,13 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtLimite.setValor(null);
 		cmbSexo.setSelectedIndex(0);
 
+		// Regresamos el combo al primer elemento por defecto
 		if (cmbTipo.getItemCount() > 0) {
 			cmbTipo.setSelectedIndex(0);
 		}
 	}
 
+	// Deja todo limpio y bloqueado como al abrir la ventana
 	public void estadoInicial() {
 		limpia();
 		txtId.setEnabled(true);
@@ -206,6 +227,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		txtId.requestFocus();
 	}
 
+	// Habilita los campos para escribir un cliente nuevo o editar uno existente
 	public void activaFormulario() {
 		txtNombre.setEnabled(true);
 		txtApellidos.setEnabled(true);
@@ -214,6 +236,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		cmbTipo.setEnabled(true);
 	}
 
+	// Bloquea los campos mientras no se pulse Nuevo o se cargue un registro
 	public void soloLectura() {
 		txtNombre.setEnabled(false);
 		txtApellidos.setEnabled(false);
@@ -222,14 +245,16 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		cmbTipo.setEnabled(false);
 	}
 
+	// Carga los datos de un cliente en las cajas para poder editarlo o borrarlo
 	public void muestraCliente(Cliente cliente) {
 		idSeleccionado = cliente.getCliid();
 		txtId.setValor(cliente.getCliid());
 		txtNombre.setText(cliente.getClinombre());
 		txtApellidos.setText(cliente.getCliApellidos());
 		cmbSexo.setSelectedItem(sexoNombre(cliente.getCliSexo()));
-		txtLimite.setValorDecimal(cliente.getCliLimiteCredito()); //SE CAMBIÓ
+		txtLimite.setValorDecimal(cliente.getCliLimiteCredito());
 
+		// Busca en el combo el tipo de cliente que corresponde al registro
 		for (int i = 0; i < cmbTipo.getItemCount(); i++) {
 			if (cmbTipo.getItemAt(i).getTipid() == cliente.getTipid()) {
 				cmbTipo.setSelectedIndex(i);
@@ -246,12 +271,13 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		pnlBotones.getBtnLimpiar().setText("Cancelar");
 	}
 
+	// Vuelve a consultar los clientes para tener la tabla al día
 	private void refrescar() {
 		try {
 			modelo.setRowCount(0);
 			clientesPorId.clear();
 
-			for (Cliente cliente : ClienteDAO.ConsultarGeneral("", "", "TODOS", 0)) {
+			for (Cliente cliente : ClienteDAO.consultar("", "", "TODOS", 0)) {
 				clientesPorId.put(cliente.getCliid(), cliente);
 				modelo.addRow(new Object[] { cliente.getCliid(), cliente.getClinombre(), cliente.getCliApellidos(),
 						sexoNombre(cliente.getCliSexo()),
@@ -262,12 +288,14 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 	}
 
+	// Toma el renglón clickeado en la tabla y carga ese cliente en el formulario
 	private void cargarSeleccion() {
 		int filaVista = tblClientes.getSelectedRow();
 		if (filaVista < 0) {
 			return;
 		}
 
+		// Convertimos el índice de la vista al modelo por si ordenaron la tabla
 		int fila = tblClientes.convertRowIndexToModel(filaVista);
 		int id = (int) modelo.getValueAt(fila, 0);
 		Cliente cliente = clientesPorId.get(id);
@@ -276,6 +304,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 	}
 
+	// Convierte la letra del sexo ('F'/'M') a texto legible para mostrarlo
 	private String sexoNombre(char codigo) {
 		return Character.toUpperCase(codigo) == 'F' ? "Femenino" : "Masculino";
 	}
@@ -292,7 +321,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 		if (e.getSource() == pnlBotones.getBtnNuevo()) {
 			limpia();
-			idSeleccionado = 0;
+			idSeleccionado = 0; // 0 indica que es un registro nuevo
 			activaFormulario();
 			txtId.setEnabled(false);
 
@@ -305,6 +334,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 		if (e.getSource() == pnlBotones.getBtnGuardar()) {
 			try {
+				// Con true al guardar pinta en amarillo los obligatorios que estén vacíos
 				boolean nombreOk = txtNombre.validarCampo(true);
 				boolean apellidosOk = txtApellidos.validarCampo(true);
 				boolean limiteOk = txtLimite.validarCampo(true);
@@ -312,7 +342,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 					throw new Exception("Revisa los campos obligatorios marcados en amarillo.");
 				}
 
-				//SE CAMBIÓ
+				// Revisamos que el límite de crédito sea válido y no negativo
 				Double limiteValor = txtLimite.getValorDecimal();
 				if (limiteValor == null || limiteValor < 0) {
 					throw new Exception("El límite de crédito debe ser un número válido mayor o igual a 0.");
@@ -333,8 +363,15 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 				Cliente cliente = new Cliente(idSeleccionado < 0 ? 0 : idSeleccionado, txtNombre.getText(),
 						txtApellidos.getText(), sexo, cantidad, tipid, tipnombre);
 
-				int idGenerado = ClienteDAO.Guardar(cliente);
-				Mensajes.mostrarInfo(this, "Cliente guardado correctamente con ID: " + idGenerado);
+				// Si el ID es 0 insertamos uno nuevo; si ya existe, actualizamos
+				if (cliente.getCliid() == 0) {
+					int idGenerado = ClienteDAO.guardar(cliente);
+					Mensajes.mostrarInfo(this, "Cliente guardado correctamente con ID: " + idGenerado);
+				} else {
+					ClienteDAO.actualizar(cliente);
+					Mensajes.mostrarInfo(this, "Cliente actualizado correctamente.");
+				}
+
 				refrescar();
 				estadoInicial();
 			} catch (Exception ex) {
@@ -353,7 +390,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 
 			if (respuesta == javax.swing.JOptionPane.YES_OPTION) {
 				try {
-					ClienteDAO.Elimina(idSeleccionado);
+					ClienteDAO.eliminar(idSeleccionado);
 					Mensajes.mostrarInfo(this, "Cliente eliminado correctamente.");
 					refrescar();
 					estadoInicial();
@@ -367,6 +404,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 		}
 		if (e.getSource() == pnlBotones.getBtnBuscar()) {
 			Integer idBuscado = txtId.getValor();
+			// Si no escriben ID, los manda a la pantalla de consulta avanzada
 			if (idBuscado == null) {
 				new FrmConsultaClientes().setVisible(true);
 				dispose();
@@ -374,7 +412,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 			}
 
 			try {
-				Cliente encontrado = ClienteDAO.Consultar(idBuscado);
+				Cliente encontrado = ClienteDAO.buscar(idBuscado);
 				if (encontrado != null && encontrado.getCliid() > 0) {
 					muestraCliente(encontrado);
 				} else {
@@ -398,6 +436,7 @@ public class FrmClientes extends JFrame implements ActionListener, KeyListener, 
 	public void keyTyped(KeyEvent e) {
 	}
 
+	// Atajos con Enter: en ID busca, y en los campos del formulario guarda si está habilitado
 	@Override
 	public void keyPressed(KeyEvent e) {
 		if (e.getKeyCode() == KeyEvent.VK_ENTER) {

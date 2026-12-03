@@ -31,7 +31,7 @@ public class ComboTipoCliente extends JComboBox<Tipo> {
 		removeAllItems();
 		
 		try {
-			ArrayList<Tipo> lista = TipoDAO.ConsultarTodos();
+			ArrayList<Tipo> lista = TipoDAO.consultarTipos();
 			for(Tipo t : lista) {
 				addItem(t);
 			}

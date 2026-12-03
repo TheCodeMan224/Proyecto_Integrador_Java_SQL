@@ -7,9 +7,11 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.net.URL;
 import java.util.Locale;
 
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -42,11 +44,16 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 	private JTable tblResultados;
 
 	public FrmConsultaClientes() {
-		super("Envíos · Consulta de clientes");
+		super("Envíos | Consulta de clientes");
+		setLocationRelativeTo(null);
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setSize(940, 600);
 		setMinimumSize(new Dimension(820, 520));
 		setLocationRelativeTo(null);
+		URL urlIcono = getClass().getResource("/recursos/icono_p.png");
+		if (urlIcono != null) {
+		    setIconImage(new ImageIcon(urlIcono).getImage());
+		}
 
 		initComponents();
 		prepararComboTipos();
@@ -175,7 +182,7 @@ public class FrmConsultaClientes extends JFrame implements ActionListener {
 
 			try {
 				modelo.setRowCount(0);
-				for (Cliente cliente : ClienteDAO.ConsultarGeneral(txtNombre.getText().trim(),
+				for (Cliente cliente : ClienteDAO.consultar(txtNombre.getText().trim(),
 						txtApellidos.getText().trim(), sexoCodigo, tipoId)) {
 					String sexoTexto = Character.toUpperCase(cliente.getCliSexo()) == 'F' ? "Femenino" : "Masculino";
 
